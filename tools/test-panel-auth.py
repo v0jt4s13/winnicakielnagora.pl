@@ -115,8 +115,20 @@ def main() -> int:
     sprawdz("panel oznaczony noindex", odp.headers.get("X-Robots-Tag", "").startswith("noindex"))
     sprawdz("panel bez cache", odp.headers.get("Cache-Control") == "no-store")
 
-    # nawet po zalogowaniu dostepne sa tylko trzy pliki interfejsu
-    for plik in ("serwer.py", "haslo.py", "README.md", "../../wsgi.py"):
+    odp = wsgi.panel_pliki("pytania-sklep.html")
+    sprawdz("po zalogowaniu: pytania-sklep.html oddane z korzenia",
+            tresc(odp) == "PLIK:pytania-sklep.html")
+    sprawdz("pytania-sklep.html noindex i bez cache",
+            odp.headers.get("X-Robots-Tag", "").startswith("noindex")
+            and odp.headers.get("Cache-Control") == "no-store")
+    wsgi.request.authorization = None
+    sprawdz("bez logowania: 401 na pytania-sklep.html",
+            kod(wsgi.panel_pliki("pytania-sklep.html")) == 401)
+    wsgi.request.authorization = Dane("wlasciciel", HASLO)
+
+    # nawet po zalogowaniu dostepne sa tylko trzy pliki interfejsu (+ STRONY_ZA_HASLEM)
+    for plik in ("serwer.py", "haslo.py", "README.md", "../../wsgi.py", "../../pytania-sklep.html",
+                 "index.html", "TODO-sklep.md"):
         sprawdz(f"po zalogowaniu {plik} nadal 404", kod(wsgi.panel_pliki(plik)) == 404)
 
     odp = wsgi.panel_api("wczytaj")

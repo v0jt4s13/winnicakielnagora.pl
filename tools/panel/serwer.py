@@ -47,6 +47,10 @@ POJEDYNCZE_PLIKI = {
     "/assets/js/produkty.js": PROJEKT / "assets" / "js" / "produkty.js",
     "/assets/css/style.css": PROJEKT / "assets" / "css" / "style.css",
     "/assets/css/produkt.css": PROJEKT / "assets" / "css" / "produkt.css",
+    # Link „Plan startu" w pasku panelu — na produkcji serwuje go wsgi.py (PLIKI_PUBLICZNE).
+    "/plan-startu.html": PROJEKT / "plan-startu.html",
+    # Na produkcji tylko po zalogowaniu: /tools/panel/pytania-sklep.html (STRONY_ZA_HASLEM w wsgi.py).
+    "/pytania-sklep.html": PROJEKT / "pytania-sklep.html",
 }
 KATALOGI = {
     "/photos/": ZDJECIA,

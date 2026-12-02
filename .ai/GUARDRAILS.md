@@ -49,7 +49,10 @@ Naruszenie = poprawa przed scaleniem.
    Hash generuje `python3 tools/panel/haslo.py`.
 9. **NEVER** dokładaj do `PLIKI_PANELU` w `wsgi.py` niczego poza `panel.html`, `panel.css`
    i `panel.js`. `serwer.py`, `haslo.py` i README panelu nie mogą być dostępne przez HTTP,
-   nawet po zalogowaniu.
+   nawet po zalogowaniu. Wewnętrzne strony dla Właściciela (dziś `pytania-sklep.html`)
+   idą do osobnego zbioru `STRONY_ZA_HASLEM` — leżą w korzeniu repo, **nie** są
+   w `PLIKI_PUBLICZNE` i są osiągalne wyłącznie jako `/tools/panel/<plik>` za tym samym
+   hasłem (2026-12-02). Pilnują tego `tools/test-panel-auth.py` i `tools/test-routing.py`.
 
 ## Decision priorities
 
