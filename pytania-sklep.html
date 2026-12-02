@@ -1,0 +1,610 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Sklep internetowy — pytania przed startem</title>
+<!--
+  Interaktywna wersja PYTANIA-sklep-etap0.md (etap 0 z TODO-sklep.md).
+  Samodzielny plik: działa otwarty z dysku (file://) i z serwera. Odpowiedzi zapisują się
+  w localStorage tej przeglądarki; eksport do Markdown / schowka / e-maila — bez backendu.
+  Treść pytań trzymaj w zgodzie z PYTANIA-sklep-etap0.md.
+-->
+<script>
+  /* Motyw ustawiany PRZED pierwszym malowaniem — bez mignięcia. */
+  try {
+    var _t = localStorage.getItem('wkg-pytania-sklep-theme');
+    if (_t === 'light' || _t === 'dark') document.documentElement.setAttribute('data-theme', _t);
+  } catch (e) {}
+</script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Work+Sans:wght@400;500;600;700&display=swap');
+
+  [hidden]{display:none!important;}
+
+  :root{
+    --ground:#f3ece6;
+    --surface:#ffffff;
+    --surface-2:#ede2da;
+    --ink:#2e1f1b;
+    --ink-muted:#6b5750;
+    --border:#dcccc2;
+    --field:#fffdfb;
+    --accent:#7a1f2b;
+    --accent-strong:#5e1620;
+    --accent-soft:#f1dcdf;
+    --on-accent:#ffffff;
+    --done:#3f6034;
+    --done-soft:#e2ead9;
+    --focus:#7a1f2b;
+    --shadow: 0 1px 2px rgba(46,31,27,.06), 0 6px 20px -8px rgba(46,31,27,.18);
+  }
+  @media (prefers-color-scheme: dark){
+    :root:not([data-theme="light"]){
+      --ground:#1a1210;
+      --surface:#241a16;
+      --surface-2:#2d211c;
+      --ink:#f0e6dd;
+      --ink-muted:#c4ada2;
+      --border:#4a352e;
+      --field:#1d1512;
+      --accent:#e39299;
+      --accent-strong:#f0aeb5;
+      --accent-soft:#3a2226;
+      --on-accent:#2a1013;
+      --done:#8fc17c;
+      --done-soft:#20301c;
+      --focus:#f0aeb5;
+      --shadow: 0 1px 2px rgba(0,0,0,.3), 0 10px 26px -10px rgba(0,0,0,.55);
+    }
+  }
+  :root[data-theme="dark"]{
+    --ground:#1a1210;
+    --surface:#241a16;
+    --surface-2:#2d211c;
+    --ink:#f0e6dd;
+    --ink-muted:#c4ada2;
+    --border:#4a352e;
+    --field:#1d1512;
+    --accent:#e39299;
+    --accent-strong:#f0aeb5;
+    --accent-soft:#3a2226;
+    --on-accent:#2a1013;
+    --done:#8fc17c;
+    --done-soft:#20301c;
+    --focus:#f0aeb5;
+    --shadow: 0 1px 2px rgba(0,0,0,.3), 0 10px 26px -10px rgba(0,0,0,.55);
+  }
+
+  *{box-sizing:border-box;}
+  html{color-scheme:light;}
+  :root[data-theme="dark"]{color-scheme:dark;}
+  @media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){color-scheme:dark;} }
+
+  body{
+    margin:0;
+    background:var(--ground);
+    color:var(--ink);
+    font-family:'Work Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    line-height:1.55;
+  }
+  .wrap{max-width:820px; margin:0 auto; padding:48px 20px 140px;}
+  h1,h2{font-family:'Playfair Display', Georgia, serif; text-wrap:balance; margin:0;}
+  a{color:var(--accent);}
+  :focus-visible{outline:2px solid var(--focus); outline-offset:2px;}
+
+  .theme-toggle{
+    position:fixed; top:14px; right:14px; z-index:20;
+    background:var(--surface); color:var(--ink); border:1px solid var(--border);
+    border-radius:999px; padding:6px 14px; font:inherit; font-size:.85rem; cursor:pointer;
+    box-shadow:var(--shadow);
+  }
+
+  .eyebrow{font-size:.72rem; font-weight:600; letter-spacing:.14em; text-transform:uppercase; color:var(--accent);}
+  header h1{font-size:clamp(1.8rem, 4.5vw, 2.6rem); margin:8px 0 14px;}
+  .lead{color:var(--ink-muted); max-width:62ch; margin:0 0 10px;}
+  .note{
+    background:var(--surface-2); border-radius:10px; padding:12px 16px; margin:18px 0 0;
+    font-size:.92rem; color:var(--ink);
+  }
+
+  .progress{
+    position:sticky; top:0; z-index:10; margin:28px -20px 8px; padding:12px 20px;
+    background:var(--ground); border-bottom:1px solid var(--border);
+    display:flex; align-items:center; gap:14px; font-size:.9rem;
+  }
+  .bar{flex:1; height:8px; border-radius:99px; background:var(--surface-2); overflow:hidden;}
+  .bar > span{display:block; height:100%; width:0; background:var(--accent); transition:width .25s;}
+
+  .q{
+    background:var(--surface); border:1px solid var(--border); border-radius:14px;
+    padding:22px 22px 18px; margin:20px 0; box-shadow:var(--shadow);
+  }
+  .q[data-answered="true"]{border-color:var(--done);}
+  .q-head{display:flex; gap:12px; align-items:baseline;}
+  .q-num{
+    flex:none; width:30px; height:30px; border-radius:50%; display:inline-flex;
+    align-items:center; justify-content:center; font-weight:700; font-size:.9rem;
+    background:var(--accent-soft); color:var(--accent-strong);
+  }
+  .q[data-answered="true"] .q-num{background:var(--done-soft); color:var(--done);}
+  .q h2{font-size:1.25rem;}
+  .why{color:var(--ink-muted); font-size:.93rem; margin:10px 0 14px;}
+  .why strong{color:var(--ink);}
+  .why ul{margin:6px 0 0; padding-left:20px;}
+
+  fieldset{border:0; margin:0; padding:0;}
+  legend{position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0);}
+  .hint{font-size:.8rem; color:var(--ink-muted); margin:0 0 6px;}
+
+  .opt{
+    display:flex; flex-wrap:wrap; align-items:center; gap:10px;
+    padding:10px 12px; margin:6px 0; border:1px solid var(--border); border-radius:10px;
+    cursor:pointer; background:var(--field);
+  }
+  .opt:hover{border-color:var(--accent);}
+  .opt:has(input:checked){border-color:var(--accent); background:var(--accent-soft);}
+  .opt > input[type=radio], .opt > input[type=checkbox]{
+    width:18px; height:18px; margin:0; accent-color:var(--accent); flex:none;
+  }
+  .opt > span{flex:1 1 220px;}
+  .opt .inline{flex:1 1 240px;}
+
+  .field{margin:14px 0 0;}
+  .field > label, .field > .label{display:block; font-weight:600; font-size:.92rem; margin:0 0 6px;}
+  input[type=text], input[type=email], textarea{
+    width:100%; font:inherit; color:var(--ink); background:var(--field);
+    border:1px solid var(--border); border-radius:8px; padding:9px 11px;
+  }
+  input::placeholder, textarea::placeholder{color:var(--ink-muted); opacity:.8;}
+  textarea{min-height:76px; resize:vertical;}
+  .yesno{display:flex; gap:8px; flex-wrap:wrap;}
+  .yesno .opt{margin:0; flex:0 0 auto;}
+
+  .summary{
+    background:var(--surface); border:1px solid var(--border); border-radius:14px;
+    padding:22px; margin:32px 0 0; box-shadow:var(--shadow);
+  }
+  .summary h2{font-size:1.3rem; margin-bottom:8px;}
+  .actions{display:flex; flex-wrap:wrap; gap:10px; margin:16px 0 12px;}
+  .btn{
+    font:inherit; font-weight:600; font-size:.92rem; cursor:pointer; border-radius:999px;
+    padding:9px 18px; border:1px solid var(--accent); background:var(--accent); color:var(--on-accent);
+  }
+  .btn:hover{background:var(--accent-strong); border-color:var(--accent-strong);}
+  .btn.ghost{background:transparent; color:var(--accent);}
+  .btn.ghost:hover{background:var(--accent-soft);}
+  .btn.danger{margin-left:auto;}
+  #status{min-height:1.5em; font-size:.9rem; color:var(--done); margin:0 0 8px;}
+  #wynik{min-height:220px; font-family:ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size:.82rem;}
+
+  footer{color:var(--ink-muted); font-size:.85rem; margin-top:28px; text-align:center;}
+
+  @media (max-width:520px){
+    .q{padding:18px 14px 14px;}
+    .btn.danger{margin-left:0;}
+  }
+  @media print{
+    .theme-toggle, .progress, .actions, #status, #wynik, .summary .hint{display:none!important;}
+    body{background:#fff; color:#000;}
+    .q, .summary{box-shadow:none; break-inside:avoid;}
+  }
+</style>
+</head>
+<body>
+<button class="theme-toggle" type="button" id="theme-toggle" aria-label="Zmień motyw: automatyczny, jasny, ciemny">
+  <span data-theme-label>◐ Auto</span>
+</button>
+
+<main class="wrap">
+  <header>
+    <div class="eyebrow">Winnica Kielna Góra · sklep internetowy</div>
+    <h1>Pytania przed startem sklepu</h1>
+    <p class="lead">
+      Zanim uruchomimy sprzedaż win przez stronę, potrzebujemy kilku Pana/Pani decyzji.
+      Od odpowiedzi zależy, co zbudujemy i w jakiej kolejności. Przy każdym pytaniu jest
+      krótkie wyjaśnienie i propozycje odpowiedzi — wystarczy zaznaczyć albo dopisać własną.
+    </p>
+    <p class="lead">
+      Stan na dziś: na stronie „Nasze wina” widać listę win z cenami, ale nie da się nic zamówić.
+      Koszyk jest przygotowany technicznie i czeka na włączenie.
+    </p>
+    <p class="note">
+      Odpowiedzi zapisują się same w tej przeglądarce — można przerwać i wrócić później.
+      Na końcu strony jest przycisk, który przygotuje odpowiedzi do odesłania.
+    </p>
+  </header>
+
+  <div class="progress" aria-live="polite">
+    <div class="bar" aria-hidden="true"><span id="progress-fill"></span></div>
+    <span id="progress-label">0 / 9 odpowiedzi</span>
+  </div>
+
+  <form id="ankieta" autocomplete="off" novalidate></form>
+
+  <section class="summary" aria-labelledby="summary-title">
+    <h2 id="summary-title">Odeślij odpowiedzi</h2>
+    <p class="hint">
+      Najprościej: „Pobierz plik” i dołącz go do maila. Można też skopiować tekst i wkleić
+      do wiadomości albo wydrukować stronę.
+    </p>
+    <div class="actions">
+      <button type="button" class="btn" id="pobierz">Pobierz plik z odpowiedziami</button>
+      <button type="button" class="btn ghost" id="kopiuj">Kopiuj tekst</button>
+      <button type="button" class="btn ghost" id="mail">Otwórz e-mail</button>
+      <button type="button" class="btn ghost" id="drukuj">Drukuj</button>
+      <button type="button" class="btn ghost danger" id="wyczysc">Wyczyść odpowiedzi</button>
+    </div>
+    <p id="status" role="status"></p>
+    <label class="hint" for="wynik">Podgląd tekstu do odesłania:</label>
+    <textarea id="wynik" readonly></textarea>
+  </section>
+
+  <footer>Dziękujemy! Po odpowiedziach przygotujemy szczegółowy plan pierwszego etapu
+    (zamówienia z odbiorem osobistym) i pokażemy go przed rozpoczęciem prac.</footer>
+</main>
+
+<script>
+(function(){
+  'use strict';
+
+  /* ---------- Treść pytań (w zgodzie z PYTANIA-sklep-etap0.md) ---------- */
+  // type: 'radio' (jedna odpowiedź) | 'checkbox' (kilka) | null (tylko pola)
+  // opcja z `input` ma pole do dopisania; wpisanie tekstu zaznacza opcję.
+  var PYTANIA = [
+    {
+      id:'q1', tytul:'Czy winnica może legalnie sprzedawać wino przez internet?',
+      why:'<strong>Dlaczego pytamy:</strong> sprzedaż alkoholu w Polsce jest ściśle regulowana (zezwolenia, miejsce sprzedaży, zasady dla małych producentów wina). Sprzedaż wysyłkowa wina była sporna, a przepisy się zmieniały. Tego nie rozstrzygniemy sami — najlepiej potwierdzić z prawnikiem, księgowym albo w urzędzie, który wydawał zezwolenie lub wpis do rejestru producentów wina.',
+      type:'radio',
+      opcje:[
+        {v:'wysylka', l:'Mamy potwierdzenie, że możemy sprzedawać z wysyłką do klienta.'},
+        {v:'na-miejscu', l:'Możemy sprzedawać tylko na miejscu w winnicy — przez stronę klient najwyżej rezerwuje wino, a umowa i płatność są przy odbiorze.'},
+        {v:'nie-wiem', l:'Nie wiem — sprawdzę u:', input:'np. prawnik, księgowy, urząd'},
+        {v:'research', l:'Proszę o wstępny research przepisów (jako materiał do rozmowy z prawnikiem, nie zamiast niej).'}
+      ]
+    },
+    {
+      id:'q2', tytul:'Jak klient odbiera zamówienie?',
+      why:'<strong>Dlaczego pytamy:</strong> od tego zależą koszty dostawy w koszyku, formularz adresu i regulamin.',
+      type:'radio',
+      opcje:[
+        {v:'odbior', l:'Tylko odbiór osobisty w winnicy (Kielnarowa 303).'},
+        {v:'odbior-i-wysylka', l:'Odbiór osobisty oraz wysyłka kurierem.'},
+        {v:'odbior-potem-wysylka', l:'Odbiór osobisty na start, wysyłka później.'}
+      ],
+      pola:[
+        {id:'godziny', l:'Odbiór osobisty — w jakie dni i godziny można przyjeżdżać?', p:'np. pt 16–19, sob 10–16'},
+        {id:'wysylka', l:'Wysyłka — jaki kurier, ile kosztuje dostawa, od jakiej kwoty darmowa?', p:'np. InPost, 19 zł, darmowa od 300 zł', area:true}
+      ]
+    },
+    {
+      id:'q3', tytul:'Jak klient płaci?',
+      why:'<strong>Dlaczego pytamy:</strong> płatność przy odbiorze lub przelewem możemy uruchomić szybko i bez dodatkowych umów. Płatności online (BLIK, karta) wymagają umowy z operatorem płatności i to osobny, większy etap.',
+      type:'checkbox', hint:'Można zaznaczyć kilka.',
+      opcje:[
+        {v:'przy-odbiorze', l:'Gotówka / karta przy odbiorze.'},
+        {v:'przelew', l:'Przelew na konto przed odbiorem lub wysyłką — numer konta:', input:'numer konta'},
+        {v:'online', l:'Płatności online — operator:', input:'np. Przelewy24, PayU, Stripe, operator z banku'}
+      ]
+    },
+    {
+      id:'q4', tytul:'VAT i dane do faktury',
+      why:'<strong>Dlaczego pytamy:</strong> koszyk pokazuje dziś „VAT 23%”. Jeśli winnica rozlicza się inaczej (np. jako rolnik ryczałtowy), ten wiersz wprowadzałby klienta w błąd.',
+      type:'radio',
+      opcje:[
+        {v:'vat-23', l:'Jesteśmy czynnym podatnikiem VAT, stawka na wino 23%.'},
+        {v:'inny', l:'Inny status (proszę o potwierdzenie z księgowym):', input:'np. rolnik ryczałtowy'}
+      ],
+      pola:[
+        {id:'nazwa', l:'Pełna nazwa firmy / gospodarstwa'},
+        {id:'nip', l:'NIP'},
+        {id:'regon', l:'REGON / numer wpisu do rejestru (jeśli dotyczy)'},
+        {id:'faktura', l:'Czy klient może dostać fakturę?', taknie:true}
+      ]
+    },
+    {
+      id:'q5', tytul:'Regulamin sklepu i polityka prywatności',
+      why:'<strong>Dlaczego pytamy:</strong> przy sprzedaży klientom indywidualnym oba dokumenty są obowiązkowe. W stopce strony są już linki „Regulamin” i „Polityka prywatności”, ale na razie nic nie otwierają. Treści nie powinniśmy pisać sami — muszą odpowiadać temu, jak naprawdę sprzedajecie.',
+      type:'radio',
+      opcje:[
+        {v:'mamy', l:'Mamy gotowe teksty — prześlę je.'},
+        {v:'prawnik', l:'Zamówię u prawnika.'},
+        {v:'szkic', l:'Proszę o szkic do przejrzenia przez prawnika (na podstawie odpowiedzi z pytań 1–4).'}
+      ]
+    },
+    {
+      id:'q6', tytul:'Czy sok winogronowy może ruszyć wcześniej?',
+      why:'<strong>Dlaczego pytamy:</strong> sok nie jest alkoholem, więc nie dotyczą go ograniczenia z pytania 1. Moglibyśmy uruchomić zamawianie soku od razu, a wino dołączyć po wyjaśnieniu przepisów.',
+      type:'radio',
+      opcje:[
+        {v:'tak', l:'Tak, zacznijmy od soku.'},
+        {v:'nie', l:'Nie, startujemy ze wszystkim naraz.'}
+      ]
+    },
+    {
+      id:'q7', tytul:'Kto obsługuje zamówienia?',
+      why:'<strong>Dlaczego pytamy:</strong> każde zamówienie przyjdzie mailem. Klient dostanie automatyczne potwierdzenie.',
+      type:null,
+      pola:[
+        {id:'email', l:'Na jaki adres e-mail mają przychodzić zamówienia?', email:true},
+        {id:'potwierdzanie', l:'Czy ktoś może potwierdzać zamówienia telefonicznie lub mailowo?', taknie:true},
+        {id:'czas', l:'W jakim czasie odpowiadamy klientowi?', p:'np. w ciągu 1 dnia roboczego'}
+      ],
+      bezUwag:true
+    },
+    {
+      id:'q8', tytul:'Opisy i dane win w cenniku',
+      why:'<strong>Dlaczego pytamy:</strong> przy sprzedaży opis na stronie jest częścią oferty. Kilka pozycji wygląda na niedokończone, na przykład:<ul><li><strong>Monarch</strong> jest w kategorii „Czerwone”, a w opisie stoi „białe wino”,</li><li>przy kilku winach zawartość alkoholu wynosi 7–8%,</li><li><strong>Seyval Blanc</strong> ma oznaczenie „słodkie”.</li></ul>',
+      type:'radio',
+      opcje:[
+        {v:'panel', l:'Poprawię dane sam(a) w panelu redakcyjnym.'},
+        {v:'przesle', l:'Prześlę poprawne dane (rocznik, % alkoholu, słodycz, opis) dla każdego wina.'}
+      ]
+    },
+    {
+      id:'q9', tytul:'Nazwa w menu',
+      why:'Dziś w menu jest pozycja „Nasze wina”. Po uruchomieniu zamówień proponujemy:',
+      type:'radio',
+      opcje:[
+        {v:'sklep', l:'„Sklep”'},
+        {v:'nasze-wina', l:'Zostaje „Nasze wina”'},
+        {v:'inna', l:'Inna:', input:'proponowana nazwa'}
+      ],
+      bezUwag:true
+    }
+  ];
+
+  var STORAGE_KEY = 'wkg-pytania-sklep-v1';
+  var form = document.getElementById('ankieta');
+  var stan = {};
+  try { stan = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}') || {}; } catch(e) { stan = {}; }
+
+  function zapisz(){
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(stan)); } catch(e) {}
+  }
+
+  function el(tag, attrs, html){
+    var n = document.createElement(tag);
+    if (attrs) Object.keys(attrs).forEach(function(k){
+      if (attrs[k] === true) n.setAttribute(k, '');
+      else if (attrs[k] !== false && attrs[k] != null) n.setAttribute(k, attrs[k]);
+    });
+    if (html != null) n.innerHTML = html;
+    return n;
+  }
+
+  /* ---------- Render ---------- */
+  PYTANIA.forEach(function(q, i){
+    var sec = el('section', {'class':'q', id:q.id, 'aria-labelledby':q.id+'-t'});
+    var head = el('div', {'class':'q-head'});
+    head.appendChild(el('span', {'class':'q-num', 'aria-hidden':'true'}, String(i+1)));
+    head.appendChild(el('h2', {id:q.id+'-t'}, q.tytul));
+    sec.appendChild(head);
+    sec.appendChild(el('div', {'class':'why'}, q.why));
+
+    if (q.type){
+      var fs = el('fieldset');
+      fs.appendChild(el('legend', null, q.tytul));
+      if (q.hint) fs.appendChild(el('p', {'class':'hint'}, q.hint));
+      q.opcje.forEach(function(o){
+        var lab = el('label', {'class':'opt'});
+        var inp = el('input', {type:q.type, name:q.id, value:o.v, 'data-key':q.id+'.wybor'});
+        lab.appendChild(inp);
+        lab.appendChild(el('span', null, o.l));
+        if (o.input){
+          var t = el('input', {type:'text', 'class':'inline', placeholder:o.input,
+            'data-key':q.id+'.'+o.v+'.tekst', 'data-for':o.v, 'aria-label':o.l});
+          lab.appendChild(t);
+        }
+        fs.appendChild(lab);
+      });
+      sec.appendChild(fs);
+    }
+
+    (q.pola || []).forEach(function(p){
+      var key = q.id+'.'+p.id;
+      var wrap = el('div', {'class':'field'});
+      if (p.taknie){
+        wrap.appendChild(el('span', {'class':'label', id:key+'-l'}, p.l));
+        var g = el('div', {'class':'yesno', role:'radiogroup', 'aria-labelledby':key+'-l'});
+        ['Tak','Nie'].forEach(function(v){
+          var lab = el('label', {'class':'opt'});
+          lab.appendChild(el('input', {type:'radio', name:key, value:v, 'data-key':key}));
+          lab.appendChild(el('span', null, v));
+          g.appendChild(lab);
+        });
+        wrap.appendChild(g);
+      } else {
+        wrap.appendChild(el('label', {'for':key}, p.l));
+        wrap.appendChild(p.area
+          ? el('textarea', {id:key, 'data-key':key, placeholder:p.p || ''})
+          : el('input', {type:p.email ? 'email' : 'text', id:key, 'data-key':key, placeholder:p.p || ''}));
+      }
+      sec.appendChild(wrap);
+    });
+
+    if (!q.bezUwag){
+      var key = q.id+'.uwagi';
+      var w = el('div', {'class':'field'});
+      w.appendChild(el('label', {'for':key}, 'Odpowiedź / uwagi'));
+      w.appendChild(el('textarea', {id:key, 'data-key':key, placeholder:'Można dopisać wszystko, co ważne'}));
+      sec.appendChild(w);
+    }
+    form.appendChild(sec);
+  });
+
+  /* ---------- Stan <-> pola ---------- */
+  var pola = Array.prototype.slice.call(form.querySelectorAll('[data-key]'));
+
+  function przywroc(){
+    pola.forEach(function(f){
+      var v = stan[f.getAttribute('data-key')];
+      if (f.type === 'radio') f.checked = (v === f.value);
+      else if (f.type === 'checkbox') f.checked = Array.isArray(v) && v.indexOf(f.value) > -1;
+      else f.value = v || '';
+    });
+  }
+
+  function odczytaj(f){
+    var key = f.getAttribute('data-key');
+    if (f.type === 'radio'){
+      if (f.checked) stan[key] = f.value;
+    } else if (f.type === 'checkbox'){
+      stan[key] = Array.prototype.slice.call(form.querySelectorAll('input[type=checkbox][data-key="'+key+'"]:checked'))
+        .map(function(c){ return c.value; });
+    } else {
+      stan[key] = f.value;
+    }
+  }
+
+  form.addEventListener('input', function(e){
+    var f = e.target;
+    if (!f.hasAttribute('data-key')) return;
+    // Pisanie w polu przy opcji zaznacza tę opcję.
+    var dla = f.getAttribute('data-for');
+    if (dla && f.value.trim()){
+      var opt = f.closest('.opt').querySelector('input[value="'+dla+'"]');
+      if (opt && !opt.checked){ opt.checked = true; odczytaj(opt); }
+    }
+    odczytaj(f);
+    zapisz();
+    odswiez();
+  });
+  form.addEventListener('change', function(e){
+    if (!e.target.hasAttribute('data-key')) return;
+    odczytaj(e.target); zapisz(); odswiez();
+  });
+
+  function niepuste(v){
+    return Array.isArray(v) ? v.length > 0 : !!(v && String(v).trim());
+  }
+  function odpowiedziano(q){
+    return Object.keys(stan).some(function(k){
+      return k.indexOf(q.id+'.') === 0 && niepuste(stan[k]);
+    });
+  }
+
+  /* ---------- Eksport ---------- */
+  function etykieta(q, v){
+    var o = (q.opcje || []).filter(function(x){ return x.v === v; })[0];
+    return o ? o.l.replace(/:$/, '') : v;
+  }
+
+  function tekst(){
+    var dzis = new Date().toLocaleDateString('pl-PL');
+    var out = ['# Sklep internetowy — odpowiedzi na pytania przed startem', '',
+      'Wypełniono: ' + dzis, ''];
+    PYTANIA.forEach(function(q, i){
+      out.push('## ' + (i+1) + '. ' + q.tytul, '');
+      if (q.type){
+        var w = stan[q.id+'.wybor'];
+        var lista = Array.isArray(w) ? w : (w ? [w] : []);
+        if (!lista.length) out.push('- (brak odpowiedzi)');
+        lista.forEach(function(v){
+          var dop = stan[q.id+'.'+v+'.tekst'];
+          out.push('- [x] ' + etykieta(q, v) + (niepuste(dop) ? ': ' + dop.trim() : ''));
+        });
+      }
+      (q.pola || []).forEach(function(p){
+        var v = stan[q.id+'.'+p.id];
+        out.push('- ' + p.l + ' — ' + (niepuste(v) ? String(v).trim().replace(/\n+/g, ' / ') : '—'));
+      });
+      var u = stan[q.id+'.uwagi'];
+      if (niepuste(u)) out.push('', 'Uwagi: ' + u.trim());
+      out.push('');
+    });
+    return out.join('\n');
+  }
+
+  var wynik = document.getElementById('wynik');
+  var status = document.getElementById('status');
+  function komunikat(t){ status.textContent = t; clearTimeout(komunikat._t); komunikat._t = setTimeout(function(){ status.textContent = ''; }, 5000); }
+
+  function odswiez(){
+    var n = 0;
+    PYTANIA.forEach(function(q){
+      var ok = odpowiedziano(q);
+      if (ok) n++;
+      document.getElementById(q.id).setAttribute('data-answered', ok ? 'true' : 'false');
+    });
+    document.getElementById('progress-fill').style.width = (n / PYTANIA.length * 100) + '%';
+    document.getElementById('progress-label').textContent = n + ' / ' + PYTANIA.length + ' odpowiedzi';
+    wynik.value = tekst();
+  }
+
+  document.getElementById('pobierz').addEventListener('click', function(){
+    var blob = new Blob([tekst()], {type:'text/markdown;charset=utf-8'});
+    var a = el('a', {href:URL.createObjectURL(blob), download:'odpowiedzi-sklep-etap0.md'});
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function(){ URL.revokeObjectURL(a.href); }, 1000);
+    komunikat('Plik „odpowiedzi-sklep-etap0.md” zapisany w folderze pobranych — dołącz go do maila.');
+  });
+
+  document.getElementById('kopiuj').addEventListener('click', function(){
+    var t = tekst();
+    function zapas(){
+      wynik.focus(); wynik.select();
+      var ok = false; try { ok = document.execCommand('copy'); } catch(e) {}
+      komunikat(ok ? 'Skopiowano — wklej do wiadomości.' : 'Zaznaczyłem tekst poniżej — skopiuj go Ctrl+C / Cmd+C.');
+    }
+    if (navigator.clipboard && window.isSecureContext){
+      navigator.clipboard.writeText(t).then(function(){ komunikat('Skopiowano — wklej do wiadomości.'); }, zapas);
+    } else zapas();
+  });
+
+  document.getElementById('mail').addEventListener('click', function(){
+    var t = tekst();
+    // Część programów pocztowych ucina długie odnośniki mailto — wtedy lepiej dołączyć plik.
+    var body = t.length > 1800 ? t.slice(0, 1800) + '\n\n[…ciąg dalszy w załączonym pliku odpowiedzi-sklep-etap0.md]' : t;
+    location.href = 'mailto:?subject=' + encodeURIComponent('Sklep — odpowiedzi na pytania przed startem') +
+      '&body=' + encodeURIComponent(body);
+    if (t.length > 1800) komunikat('Odpowiedzi są długie — w mailu jest początek; dołącz też pobrany plik.');
+  });
+
+  document.getElementById('drukuj').addEventListener('click', function(){ window.print(); });
+
+  var wyczysc = document.getElementById('wyczysc');
+  wyczysc.addEventListener('click', function(){
+    // Bez confirm() — drugi klik w ciągu 4 s potwierdza.
+    if (wyczysc.dataset.armed !== '1'){
+      wyczysc.dataset.armed = '1';
+      wyczysc.textContent = 'Kliknij ponownie, aby wyczyścić';
+      setTimeout(function(){ wyczysc.dataset.armed = ''; wyczysc.textContent = 'Wyczyść odpowiedzi'; }, 4000);
+      return;
+    }
+    stan = {}; zapisz(); przywroc(); odswiez();
+    wyczysc.dataset.armed = ''; wyczysc.textContent = 'Wyczyść odpowiedzi';
+    komunikat('Odpowiedzi wyczyszczone.');
+  });
+
+  przywroc();
+  odswiez();
+})();
+</script>
+<script>
+/* Przełącznik motywu: Auto → Jasny → Ciemny, stan w localStorage. */
+(function(){
+  var KEY = 'wkg-pytania-sklep-theme';
+  var CYCLE = ['system', 'light', 'dark'];
+  var LABEL = {system:'◐ Auto', light:'☀ Jasny', dark:'☾ Ciemny'};
+  var root = document.documentElement;
+  var btn = document.getElementById('theme-toggle');
+  var out = btn.querySelector('[data-theme-label]');
+  var cur = 'system';
+  try { var s = localStorage.getItem(KEY); if (CYCLE.indexOf(s) > -1) cur = s; } catch(e) {}
+  function apply(){
+    if (cur === 'system') root.removeAttribute('data-theme');
+    else root.setAttribute('data-theme', cur);
+    out.textContent = LABEL[cur];
+  }
+  apply();
+  btn.addEventListener('click', function(){
+    cur = CYCLE[(CYCLE.indexOf(cur) + 1) % CYCLE.length];
+    try { localStorage.setItem(KEY, cur); } catch(e) {}
+    apply();
+  });
+})();
+</script>
+</body>
+</html>

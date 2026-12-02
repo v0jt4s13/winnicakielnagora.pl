@@ -10,6 +10,8 @@ Podział na trzy pliki:
 - **`TODONE.md`** — pozycje domknięte, z datą i opisem rozwiązania. Po zamknięciu pozycji
   przenosisz ją tam (i dopisujesz regułę do `.ai/standards/` lub `.ai/GUARDRAILS.md`).
 - **`TODO.maybefuture.md`** — sprawy związane ze sprzedażą online oraz świadomie zawieszone.
+- **`TODO-sklep.md`** — plan uruchomienia sklepu (od 2026-12-02); pytania do Właściciela
+  w `PYTANIA-sklep-etap0.md`.
 
 Ostatnia aktualizacja: **2026-09-11**.
 

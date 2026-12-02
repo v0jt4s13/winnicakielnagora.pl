@@ -64,6 +64,11 @@ PLIKI_PANELU = {"tools/panel/panel.html", "tools/panel/panel.css", "tools/panel/
 # Serwowane publicznie, ale z X-Robots-Tag: noindex — wewnetrzna strona planu startu
 # ma byc osiagalna z linku, nie z wyszukiwarki (decyzja Wlasciciela 2026-09-08).
 PLIKI_NIEINDEKSOWANE = {"plan-startu.html"}
+# Strony wewnetrzne tylko dla zalogowanych do panelu. Leza w korzeniu repo, ale nie ma ich
+# w PLIKI_PUBLICZNE, wiec pod wlasnym adresem daja 404 — osiagalne wylacznie jako
+# /tools/panel/<plik>, za tym samym Basic Auth co panel. Osobny zbior, a nie PLIKI_PANELU:
+# tamten zostaje przy trzech plikach interfejsu (GUARDRAILS BLOCK #9).
+STRONY_ZA_HASLEM = {"pytania-sklep.html"}
 
 
 def _publiczna(wzgledna: Path) -> bool:
@@ -571,8 +576,8 @@ def panel_api(akcja: str):
 
 @app.route("/tools/panel/<path:plik>")
 def panel_pliki(plik: str):
-    wzgledna = f"tools/panel/{plik}"
-    if not panel_wlaczony() or wzgledna not in PLIKI_PANELU:
+    wzgledna = plik if plik in STRONY_ZA_HASLEM else f"tools/panel/{plik}"
+    if not panel_wlaczony() or (wzgledna not in PLIKI_PANELU and wzgledna not in STRONY_ZA_HASLEM):
         return serve("nieistniejacy-adres")
     if not _zalogowany():
         return _prosba_o_haslo()

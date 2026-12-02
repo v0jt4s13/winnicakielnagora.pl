@@ -11,7 +11,7 @@
   <link rel="stylesheet" href="panel.css">
 </head>
 <body>
-  <!-- Pasek trzyma juz tylko tytul i wskaznik niezapisanej pracy. Zapis nalezy do sekcji,
+  <!-- Pasek trzyma juz tylko tytul, wskaznik niezapisanej pracy i linki do stron wewnetrznych. Zapis nalezy do sekcji,
        bo panel edytuje dwa niezalezne pliki — patrz SPEC-005. -->
   <header class="pasek">
     <div>
@@ -20,6 +20,10 @@
     </div>
     <div class="pasek-akcje">
       <span id="stan-zmian" class="stan"></span>
+      <!-- Nowa karta: przejscie nie moze porzucic niezapisanych zmian w panelu. -->
+      <a class="przycisk" href="../../plan-startu.html" target="_blank" rel="noopener">Plan startu ↗</a>
+      <!-- Wzgledny adres zostaje w /tools/panel/ — strona jest za tym samym haslem co panel. -->
+      <a class="przycisk" href="pytania-sklep.html" target="_blank" rel="noopener">Pytania: sklep ↗</a>
     </div>
   </header>
 

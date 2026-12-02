@@ -59,6 +59,7 @@ main { max-width: 1100px; margin: 0 auto; padding: 0 1.5rem; }
   cursor: pointer;
 }
 .przycisk:hover { border-color: var(--przygaszony); }
+a.przycisk { display: inline-block; text-decoration: none; white-space: nowrap; }
 .przycisk.glowny { background: var(--akcent); border-color: var(--akcent); color: var(--akcent-tekst); }
 .przycisk.niebezpieczny { color: var(--blad); }
 .przycisk:disabled { opacity: 0.45; cursor: default; }
