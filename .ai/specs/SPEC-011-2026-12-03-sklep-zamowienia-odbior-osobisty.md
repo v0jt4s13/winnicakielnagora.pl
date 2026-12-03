@@ -651,19 +651,19 @@ T10 → T11 → T12 → T13 → T14 → T15 (front) → T16 → T17 → T18 → 
 - [ ] T2 Potwierdzenie P1–P3
 - [x] T3 `cennik.py` — nowe pola
 - [x] T4 `produkty.js` — stawka per pozycja
-- [ ] T5 Panel — nowe pola
+- [x] T5 Panel — nowe pola
 - [x] T6 `kontakt.wyslij_wiadomosc()`
 - [x] T7 `zamowienia.py`
 - [x] T8 Trasy w `wsgi.py`
 - [x] T9 `tools/test-zamowienie.py`
-- [ ] T10 `sklep.html` — markup
-- [ ] T11 `icon-sprout`
-- [ ] T12 `main.js` — karty i VAT
-- [ ] T13 `main.js` — `localStorage`
-- [ ] T14 `main.js` — `initZamowienie()`
-- [ ] T15 `custom.css`
-- [ ] T16 `regulamin.html`
-- [ ] T17 `polityka-prywatnosci.html`
+- [x] T10 `sklep.html` — markup
+- [x] T11 `icon-sprout`
+- [x] T12 `main.js` — karty i VAT
+- [x] T13 `main.js` — `localStorage`
+- [x] T14 `main.js` — `initZamowienie()`
+- [x] T15 `custom.css`
+- [x] T16 `regulamin.html`
+- [x] T17 `polityka-prywatnosci.html`
 - [ ] T18 Dokumentacja
 - [ ] T19 Weryfikacja
 - [ ] T20 Start (po prawniku)

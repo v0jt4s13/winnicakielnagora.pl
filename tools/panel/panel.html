@@ -99,6 +99,10 @@
         <label>Rabat (%)
           <input name="rabat_procent" type="number" min="0" max="99" step="1" required>
         </label>
+        <label>Stawka VAT (%)
+          <input name="stawka_vat" type="number" min="0" max="99.99" step="0.01">
+          <small>Puste = domyślna stawka cennika (<span id="stawka-domyslna">23</span>%). Cena brutto zawiera tę stawkę.</small>
+        </label>
         <label>Zdjęcie
           <select name="zdjecie" required></select>
         </label>
@@ -115,6 +119,10 @@
         <label class="pole-checkbox">
           <input name="dostepne" type="checkbox">
           <span>Dostępne w sklepie</span>
+        </label>
+        <label class="pole-checkbox">
+          <input name="sprzedaz_online" type="checkbox">
+          <span>Sprzedaż online — klient może zamówić przez stronę (odbiór osobisty)</span>
         </label>
       </form>
 

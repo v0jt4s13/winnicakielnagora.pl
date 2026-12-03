@@ -52,6 +52,12 @@
       <path d="M12 15v7"></path>
       <path d="M12 15a5 5 0 0 0 5-5c0-2-.5-4-2-8H9c-1.5 4-2 6-2 8a5 5 0 0 0 5 5Z"></path>
     </symbol>
+    <symbol id="icon-sprout" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M7 20h10"></path>
+      <path d="M10 20c5.5-2.5.8-6.4 3-10"></path>
+      <path d="M9.5 9.4c1.1.8 1.8 2.2 2.3 3.7-2 .4-3.5.4-4.8-.3-1.2-.6-2.3-1.9-3-4.2 2.8-.5 4.4 0 5.5.8z"></path>
+      <path d="M14.1 6a7 7 0 0 0-1.1 4c1.9-.1 3.3-.6 4.3-1.4 1-1 1.6-2.3 1.7-4.6-2.7.1-4 1-4.9 2z"></path>
+    </symbol>
     <symbol id="icon-cart" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
       <circle cx="8" cy="21" r="1"></circle>
       <circle cx="19" cy="21" r="1"></circle>
@@ -453,6 +459,109 @@
       </div>
     </footer>
   </div>
+
+  <!-- Koszyk i zamówienie z odbiorem osobistym (SPEC-011). Ukryte, dopóki KOSZYK_WLACZONY
+       w main.js jest false — initCart() zdejmuje `hidden`. Panel ma trzy stany: lista
+       (#cart-empty / #cart-items / #cart-summary) → formularz (#zamowienie) → sukces. -->
+  <div id="cart-overlay" hidden class="cart-overlay"></div>
+  <aside id="cart-panel" hidden class="cart-panel" aria-label="Koszyk">
+    <div class="p-6 border-b border-border flex items-center justify-between">
+      <div class="flex items-center gap-2 font-semibold text-lg">
+        <svg class="w-5 h-5"><use href="#icon-bag"></use></svg>
+        <span id="cart-tytul">Koszyk</span>
+        <span id="cart-items-count" class="text-muted-foreground">(0)</span>
+      </div>
+      <button id="close-cart" type="button" aria-label="Zamknij koszyk" class="w-9 h-9 inline-flex items-center justify-center rounded-md hover:bg-muted">
+        <svg class="w-5 h-5"><use href="#icon-close"></use></svg>
+      </button>
+    </div>
+    <p id="cart-komunikat" class="zamowienie-komunikat" role="status" aria-live="polite" hidden></p>
+    <div id="cart-empty" class="flex-1 flex flex-col items-center justify-center text-center py-12 text-muted-foreground">
+      <svg class="w-16 h-16 mb-5"><use href="#icon-bag"></use></svg>
+      <p class="font-semibold text-lg mb-2 text-foreground">Koszyk jest pusty</p>
+      <p class="text-sm">Dodaj produkty do koszyka, aby kontynuować zakupy</p>
+    </div>
+    <div id="cart-items" class="flex-1 overflow-y-auto hidden"></div>
+    <div id="cart-summary" class="hidden border-t border-border p-6 space-y-3">
+      <div class="flex justify-between text-sm"><span class="text-muted-foreground" id="cart-tax-label">w tym VAT:</span><span id="cart-tax">0.00 zł</span></div>
+      <div class="h-px bg-border"></div>
+      <div class="flex justify-between font-semibold text-lg"><span>Razem:</span><span id="cart-total">0.00 zł</span></div>
+      <p class="text-sm text-muted-foreground">Odbiór osobisty w winnicy — termin uzgodnimy telefonicznie lub mailowo.</p>
+      <button id="checkout" type="button" class="btn-primary w-full">Przejdź do zamówienia</button>
+    </div>
+
+    <form id="zamowienie" class="zamowienie" hidden novalidate>
+      <button id="zamowienie-wroc" type="button" class="zamowienie-wroc">← Wróć do koszyka</button>
+      <div class="zamowienie-pole">
+        <label for="zamowienie-imie">Imię i nazwisko*</label>
+        <input id="zamowienie-imie" name="imie" required maxlength="120" autocomplete="name">
+      </div>
+      <div class="zamowienie-pole">
+        <label for="zamowienie-email">E-mail*</label>
+        <input id="zamowienie-email" name="email" type="email" required maxlength="254" autocomplete="email">
+      </div>
+      <div class="zamowienie-pole">
+        <label for="zamowienie-telefon">Telefon*</label>
+        <input id="zamowienie-telefon" name="telefon" type="tel" required maxlength="40" autocomplete="tel">
+      </div>
+      <div class="zamowienie-pole">
+        <label for="zamowienie-termin">Preferowany termin odbioru</label>
+        <input id="zamowienie-termin" name="termin" maxlength="200" placeholder="np. sobota przed południem">
+      </div>
+      <fieldset class="zamowienie-pole">
+        <legend>Płatność*</legend>
+        <label class="zamowienie-wybor" id="zamowienie-platnosc-przelew"><input type="radio" name="platnosc" value="przelew"> przelew przed odbiorem</label>
+        <label class="zamowienie-wybor"><input type="radio" name="platnosc" value="gotowka"> gotówka przy odbiorze</label>
+      </fieldset>
+      <label class="zamowienie-wybor"><input type="checkbox" name="faktura_chce" id="zamowienie-faktura-chce"> Chcę fakturę</label>
+      <div id="zamowienie-faktura" class="zamowienie-faktura" hidden>
+        <div class="zamowienie-pole">
+          <label for="zamowienie-nip">NIP*</label>
+          <input id="zamowienie-nip" name="nip" maxlength="20" inputmode="numeric">
+        </div>
+        <div class="zamowienie-pole">
+          <label for="zamowienie-nazwa">Nazwa firmy*</label>
+          <input id="zamowienie-nazwa" name="nazwa" maxlength="200" autocomplete="organization">
+        </div>
+        <div class="zamowienie-pole">
+          <label for="zamowienie-adres">Adres (faktura)*</label>
+          <input id="zamowienie-adres" name="adres" maxlength="300">
+        </div>
+      </div>
+      <div class="zamowienie-pole">
+        <label for="zamowienie-uwagi">Uwagi</label>
+        <textarea id="zamowienie-uwagi" name="uwagi" rows="3" maxlength="1000"></textarea>
+      </div>
+      <label class="zamowienie-wybor"><input type="checkbox" name="zgoda_pelnoletnosc"> Mam ukończone 18 lat.*</label>
+      <label class="zamowienie-wybor"><input type="checkbox" name="zgoda_regulamin"> Akceptuję <a href="./regulamin.html" target="_blank" rel="noopener">regulamin sklepu</a>.*</label>
+      <label class="zamowienie-wybor"><input type="checkbox" name="zgoda_dane"> Zgadzam się na przetwarzanie moich danych przez Winnicę Kielna Góra w celu realizacji zamówienia (<a href="./polityka-prywatnosci.html" target="_blank" rel="noopener">polityka prywatności</a>).*</label>
+      <div class="contact-challenge" aria-labelledby="zamowienie-challenge-label">
+        <p id="zamowienie-challenge-label" class="font-medium">Potwierdź, że jesteś człowiekiem</p>
+        <p class="text-muted-foreground text-sm mt-1">Wybierz ikonę identyczną z ikoną wzorcową.</p>
+        <div class="contact-challenge__target" aria-label="Ikona wzorcowa">
+          <span class="text-sm text-muted-foreground">Ikona wzorcowa:</span>
+          <svg id="zamowienie-challenge-target" class="contact-challenge__target-icon" aria-hidden="true"><use href="#icon-square"></use></svg>
+        </div>
+        <div id="zamowienie-challenge-options" class="contact-challenge__options" role="group" aria-label="Wybór ikony"></div>
+        <p id="zamowienie-challenge-message" class="contact-form__message" role="status" aria-live="polite" hidden></p>
+      </div>
+      <label class="contact-form__trap" aria-hidden="true">
+        Nie wypełniaj tego pola
+        <input name="website" tabindex="-1" autocomplete="off">
+      </label>
+      <p id="zamowienie-komunikat" class="contact-form__message" role="status" aria-live="polite" hidden></p>
+      <button id="zamowienie-wyslij" type="submit" class="btn-primary w-full">Wyślij zamówienie</button>
+    </form>
+
+    <div id="zamowienie-sukces" class="zamowienie zamowienie-sukces" hidden>
+      <h2 id="zamowienie-sukces-tytul" class="font-serif text-2xl font-semibold" tabindex="-1">Dziękujemy!</h2>
+      <p>Zamówienie <strong id="zamowienie-numer"></strong> przyjęte.</p>
+      <p>Potwierdzimy je i uzgodnimy termin odbioru w ciągu 48 godzin.</p>
+      <p id="zamowienie-sukces-platnosc"></p>
+      <p id="zamowienie-sukces-ostrzezenie" class="contact-form__message contact-form__message--error" hidden></p>
+      <button id="zamowienie-zamknij" type="button" class="btn-primary w-full">Zamknij</button>
+    </div>
+  </aside>
 
   <script src="./assets/js/produkty.js" defer></script>
   <script src="./assets/js/main.js" defer></script>
