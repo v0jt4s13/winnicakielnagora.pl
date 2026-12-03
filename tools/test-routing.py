@@ -463,6 +463,41 @@ def sprawdz_zamowienie() -> int:
     return bledy
 
 
+def sprawdz_koszyk_na_stronach() -> int:
+    """SPEC-013: koszyk na 14 stronach — ikona, komplet ikon, brak statycznego panelu."""
+    bledy = 0
+
+    def sprawdz(opis, warunek):
+        nonlocal bledy
+        print(f"{'OK  ' if warunek else 'BLAD'}  {opis}")
+        if not warunek:
+            bledy += 1
+
+    ikony = ("bag", "close", "minus", "plus", "cart", "wine", "sprout", "square",
+             "users", "map-pin", "clock", "mail")
+    strony = ["index.html", "sklep.html", "noclegi.html", "odmiany-winogron.html",
+              "regulamin.html", "polityka-prywatnosci.html"]
+    strony += sorted(p.relative_to(PROJEKT).as_posix() for p in (PROJEKT / "wina").glob("*.html"))
+    sprawdz("14 stron z koszykiem", len(strony) == 14)
+    for strona in strony:
+        tresc = (PROJEKT / strona).read_text(encoding="utf-8")
+        brak = [i for i in ikony if f'<symbol id="icon-{i}"' not in tresc]
+        # Kolejnosc znacznikow <script> (nie pierwsze wzmianki — "main.js" bywa w komentarzach).
+        produkty = tresc.find('assets/js/produkty.js" defer></script>')
+        main_js = tresc.find('assets/js/main.js" defer></script>')
+        sprawdz(f"{strona}: #cart-button, komplet ikon, bez statycznego panelu, produkty.js przed main.js",
+                'id="cart-button"' in tresc and not brak and 'id="cart-panel"' not in tresc
+                and -1 < produkty < main_js)
+        if brak:
+            print(f"        brak ikon: {', '.join(brak)}")
+    js = (PROJEKT / "assets" / "js" / "main.js").read_text(encoding="utf-8")
+    sprawdz("main.js: szablon panelu i initKoszyk",
+            'id="cart-panel"' in js and "function initKoszyk" in js and "function htmlPaneluKoszyka" in js)
+    for strona in ("404.html", "plan-startu.html"):
+        sprawdz(f"{strona}: bez koszyka", 'id="cart-button"' not in (PROJEKT / strona).read_text(encoding="utf-8"))
+    return bledy
+
+
 def main() -> int:
     bledy = 0
     for sciezka, oczekiwany_plik, oczekiwany_kod in PRZYPADKI:
@@ -496,6 +531,7 @@ def main() -> int:
     bledy += sprawdz_wydarzenia()
     bledy += sprawdz_uploads_dowiazanie()
     bledy += sprawdz_zamowienie()
+    bledy += sprawdz_koszyk_na_stronach()
 
     print("\nWSZYSTKIE TESTY PRZESZLY" if bledy == 0 else f"\n{bledy} TESTOW NIE PRZESZLO")
     return 0 if bledy == 0 else 1
