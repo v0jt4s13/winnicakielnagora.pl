@@ -78,3 +78,6 @@ patrz `.ai/GUARDRAILS.md` → „Architectural boundaries" #6.
 - **Stan**: kod preferuje `dist/public`, ale wdrożenie nie ma kroku budowania, więc na produkcji
   serwowany jest katalog repo. Gałąź `dist/public` jest martwa.
 - **Pytanie**: dodajemy build, czy usuwamy tę gałąź z `wsgi.py`?
+- **Sprawdzone 2026-12-02**: bez zmian — `wsgi.py:19-20` nadal wybiera `dist/public`,
+  katalogu `dist/` nie ma. Rekomendacja: usunąć gałąź — przypadkowo utworzony `dist/`
+  po cichu przełączyłby katalog serwowany (`STATIC_ROOT`) i wyłączył resztę strony.

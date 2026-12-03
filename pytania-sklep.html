@@ -4,12 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
-<title>Sklep internetowy — pytania przed startem</title>
+<title>Sklep internetowy — pytania do Właściciela</title>
 <!--
-  Interaktywna wersja PYTANIA-sklep-etap0.md (etap 0 z TODO-sklep.md).
+  Interaktywne pytania do Właściciela przed startem sklepu (TODO-sklep.md).
+  Runda 1 (?runda=1) = PYTANIA-sklep-etap0.md, odpowiedzi: odpowiedzi-sklep-etap0.md.
+  Runda 2 (domyślna) = braki z TODO-sklep.md, sekcja 0.1.
   Samodzielny plik: działa otwarty z dysku (file://) i z serwera. Odpowiedzi zapisują się
   w localStorage tej przeglądarki; eksport do Markdown / schowka / e-maila — bez backendu.
-  Treść pytań trzymaj w zgodzie z PYTANIA-sklep-etap0.md.
+  Treść rundy 1 trzymaj w zgodzie z PYTANIA-sklep-etap0.md.
 -->
 <script>
   /* Motyw ustawiany PRZED pierwszym malowaniem — bez mignięcia. */
@@ -104,6 +106,13 @@
   .eyebrow{font-size:.72rem; font-weight:600; letter-spacing:.14em; text-transform:uppercase; color:var(--accent);}
   header h1{font-size:clamp(1.8rem, 4.5vw, 2.6rem); margin:8px 0 14px;}
   .lead{color:var(--ink-muted); max-width:62ch; margin:0 0 10px;}
+  .rundy{display:flex; flex-wrap:wrap; gap:8px; margin:18px 0 4px;}
+  .rundy a{
+    text-decoration:none; font-size:.88rem; font-weight:600; padding:6px 14px; border-radius:999px;
+    border:1px solid var(--border); color:var(--ink-muted); background:var(--surface);
+  }
+  .rundy a:hover{border-color:var(--accent); color:var(--accent);}
+  .rundy a[aria-current="page"]{background:var(--accent); border-color:var(--accent); color:var(--on-accent);}
   .note{
     background:var(--surface-2); border-radius:10px; padding:12px 16px; margin:18px 0 0;
     font-size:.92rem; color:var(--ink);
@@ -200,16 +209,12 @@
 <main class="wrap">
   <header>
     <div class="eyebrow">Winnica Kielna Góra · sklep internetowy</div>
-    <h1>Pytania przed startem sklepu</h1>
-    <p class="lead">
-      Zanim uruchomimy sprzedaż win przez stronę, potrzebujemy kilku Pana/Pani decyzji.
-      Od odpowiedzi zależy, co zbudujemy i w jakiej kolejności. Przy każdym pytaniu jest
-      krótkie wyjaśnienie i propozycje odpowiedzi — wystarczy zaznaczyć albo dopisać własną.
-    </p>
-    <p class="lead">
-      Stan na dziś: na stronie „Nasze wina” widać listę win z cenami, ale nie da się nic zamówić.
-      Koszyk jest przygotowany technicznie i czeka na włączenie.
-    </p>
+    <h1 id="tytul-rundy">Pytania przed startem sklepu</h1>
+    <div id="wstep-rundy"></div>
+    <nav class="rundy" aria-label="Rundy pytań">
+      <a href="?runda=2" data-runda="2">Runda 2 — odpowiedziana 3.12.2026</a>
+      <a href="?runda=1" data-runda="1">Runda 1 — odesłana 2.12.2026</a>
+    </nav>
     <p class="note">
       Odpowiedzi zapisują się same w tej przeglądarce — można przerwać i wrócić później.
       Na końcu strony jest przycisk, który przygotuje odpowiedzi do odesłania.
@@ -218,7 +223,7 @@
 
   <div class="progress" aria-live="polite">
     <div class="bar" aria-hidden="true"><span id="progress-fill"></span></div>
-    <span id="progress-label">0 / 9 odpowiedzi</span>
+    <span id="progress-label">0 odpowiedzi</span>
   </div>
 
   <form id="ankieta" autocomplete="off" novalidate></form>
@@ -241,18 +246,19 @@
     <textarea id="wynik" readonly></textarea>
   </section>
 
-  <footer>Dziękujemy! Po odpowiedziach przygotujemy szczegółowy plan pierwszego etapu
-    (zamówienia z odbiorem osobistym) i pokażemy go przed rozpoczęciem prac.</footer>
+  <footer>Dziękujemy! Po odpowiedziach przygotujemy szczegółowy plan prac
+    i pokażemy go przed ich rozpoczęciem.</footer>
 </main>
 
 <script>
 (function(){
   'use strict';
 
-  /* ---------- Treść pytań (w zgodzie z PYTANIA-sklep-etap0.md) ---------- */
+  /* ---------- Treść pytań ---------- */
   // type: 'radio' (jedna odpowiedź) | 'checkbox' (kilka) | null (tylko pola)
   // opcja z `input` ma pole do dopisania; wpisanie tekstu zaznacza opcję.
-  var PYTANIA = [
+  // Runda 1 — w zgodzie z PYTANIA-sklep-etap0.md (odpowiedzi: odpowiedzi-sklep-etap0.md).
+  var PYTANIA_R1 = [
     {
       id:'q1', tytul:'Czy winnica może legalnie sprzedawać wino przez internet?',
       why:'<strong>Dlaczego pytamy:</strong> sprzedaż alkoholu w Polsce jest ściśle regulowana (zezwolenia, miejsce sprzedaży, zasady dla małych producentów wina). Sprzedaż wysyłkowa wina była sporna, a przepisy się zmieniały. Tego nie rozstrzygniemy sami — najlepiej potwierdzić z prawnikiem, księgowym albo w urzędzie, który wydawał zezwolenie lub wpis do rejestru producentów wina.',
@@ -355,7 +361,142 @@
     }
   ];
 
-  var STORAGE_KEY = 'wkg-pytania-sklep-v1';
+  // Runda 2 — braki z odpowiedzi rundy 1 (TODO-sklep.md, sekcja 0.1).
+  var PYTANIA_R2 = [
+    {
+      id:'r2q1', tytul:'Odbiór osobisty — jak klient płaci?',
+      why:'<strong>Dlaczego pytamy:</strong> w rundzie 1 wybrali Państwo wyłącznie płatności online, a jednocześnie odbiór osobisty w winnicy. Chcemy się upewnić, czy przy odbiorze osobistym klient też płaci z góry przez internet.',
+      type:'radio',
+      opcje:[
+        {v:'z-gory', l:'Tak — każde zamówienie opłacone z góry online, także przy odbiorze osobistym.'},
+        {v:'na-miejscu', l:'Przy odbiorze osobistym klient płaci na miejscu (gotówka / karta).'},
+        {v:'do-wyboru', l:'Przy odbiorze osobistym klient wybiera: online z góry albo na miejscu.'}
+      ]
+    },
+    {
+      id:'r2q2', tytul:'Godziny odbioru osobistego',
+      why:'<strong>Dlaczego pytamy:</strong> godziny trafią do koszyka, maila z potwierdzeniem i regulaminu.',
+      type:null,
+      pola:[
+        {id:'godziny', l:'W jakie dni i godziny można odbierać zamówienia?', p:'np. pt 16–19, sob 10–16'},
+        {id:'umawianie', l:'Czy odbiór trzeba wcześniej umówić telefonicznie lub mailowo?', taknie:true}
+      ]
+    },
+    {
+      id:'r2q3', tytul:'Wysyłka kurierem',
+      why:'<strong>Dlaczego pytamy:</strong> koszt dostawy musi być widoczny w koszyku przed płatnością. Przy winie kurier musi mieć usługę przewozu alkoholu ze sprawdzeniem pełnoletności odbiorcy przy doręczeniu — to warto potwierdzić u przewoźnika.',
+      type:'radio',
+      opcje:[
+        {v:'dpd', l:'DPD'},
+        {v:'dhl', l:'DHL'},
+        {v:'inpost', l:'InPost (kurier)'},
+        {v:'inny', l:'Inny:', input:'nazwa przewoźnika'},
+        {v:'nie-wiem', l:'Jeszcze nie wiem — proszę o porównanie przewoźników.'}
+      ],
+      pola:[
+        {id:'alkohol', l:'Czy przewoźnik ma usługę przewozu alkoholu ze sprawdzeniem wieku odbiorcy?', taknie:true, wartosci:['Tak','Nie','Nie wiem']},
+        {id:'koszt', l:'Koszt dostawy dla klienta', p:'np. 25 zł; albo zależnie od liczby butelek'},
+        {id:'prog', l:'Od jakiej kwoty zamówienia dostawa jest darmowa? (puste = nigdy)', p:'np. 300 zł'},
+        {id:'butelki', l:'Ile butelek maksymalnie w jednej paczce?', p:'np. 6'}
+      ]
+    },
+    {
+      id:'r2q4', tytul:'Operator płatności online',
+      why:'<strong>Dlaczego pytamy:</strong> bez operatora nie da się przyjąć płatności — to od niego zależy, jak zbudujemy kasę sklepu. Operator wymaga podpisania umowy przez winnicę; często proponuje go też bank.',
+      type:'radio',
+      opcje:[
+        {v:'przelewy24', l:'Przelewy24'},
+        {v:'payu', l:'PayU'},
+        {v:'tpay', l:'Tpay'},
+        {v:'stripe', l:'Stripe'},
+        {v:'inny', l:'Inny (np. z naszego banku):', input:'nazwa operatora'},
+        {v:'porownanie', l:'Proszę o krótkie porównanie (prowizje, BLIK, sprzedaż alkoholu).'}
+      ],
+      pola:[
+        {id:'umowa', l:'Czy umowa z operatorem jest już podpisana?', taknie:true}
+      ]
+    },
+    {
+      id:'r2q5', tytul:'Podstawa sprzedaży wysyłkowej',
+      why:'<strong>Dlaczego pytamy:</strong> w rundzie 1 potwierdzili Państwo, że winnica może sprzedawać wino z wysyłką. Regulamin powinien wskazywać, na jakiej podstawie (zezwolenie / wpis do rejestru). <strong>Prosimy nie wpisywać nazwisk</strong> — wystarczy rola, np. „prawnik”, „urząd”.',
+      type:null,
+      pola:[
+        {id:'dokument', l:'Rodzaj i numer dokumentu (zezwolenie, wpis do rejestru)', p:'np. wpis do rejestru producentów wina nr …'},
+        {id:'organ', l:'Kto go wydał?', p:'np. KOWR, urząd gminy, urząd skarbowy'},
+        {id:'kto', l:'Kto potwierdził możliwość wysyłki? (rola, bez nazwiska)', p:'np. prawnik, urząd, księgowy'}
+      ]
+    },
+    {
+      id:'r2q6', tytul:'Dane sprzedawcy do regulaminu',
+      why:'<strong>Dlaczego pytamy:</strong> regulamin musi podawać dokładne dane sprzedawcy. W rundzie 1 nazwa była zapisana jako „Winnica Kielna Gora” — proszę o wersję dokładnie taką, jak w rejestrze (z polskimi znakami).',
+      type:'radio',
+      opcje:[
+        {v:'jdg', l:'Jednoosobowa działalność gospodarcza (CEIDG)'},
+        {v:'spolka', l:'Spółka (KRS) — jaka:', input:'np. sp. z o.o., spółka cywilna'},
+        {v:'rolnik', l:'Gospodarstwo rolne (rolnik)'},
+        {v:'inna', l:'Inna forma:', input:'jaka'}
+      ],
+      pola:[
+        {id:'nazwa', l:'Pełna nazwa dokładnie jak w rejestrze', p:'np. Winnica Kielna Góra …'},
+        {id:'adres', l:'Adres siedziby (jeśli inny niż Kielnarowa 303, 36-020 Tyczyn)'},
+        {id:'regon', l:'REGON lub KRS (jeśli jest)'}
+      ]
+    },
+    {
+      id:'r2q7', tytul:'Stawka VAT na sok winogronowy',
+      why:'<strong>Dlaczego pytamy:</strong> zaczynamy od soku, a sok ma zwykle inną (niższą) stawkę VAT niż wino. Strona liczy dziś jedną stawkę dla wszystkich produktów — przed startem musi znać właściwą stawkę dla soku. Najlepiej potwierdzić z księgowym.',
+      type:'radio',
+      opcje:[
+        {v:'stawka', l:'Stawka VAT na sok:', input:'np. 5%'},
+        {v:'23', l:'Tak samo jak wino — 23%.'},
+        {v:'ksiegowy', l:'Sprawdzę z księgowym i odpiszę.'}
+      ]
+    },
+    {
+      id:'r2q8', tytul:'Czas odpowiedzi klientowi',
+      why:'<strong>Dlaczego pytamy:</strong> ten czas trafi do automatycznego maila potwierdzającego zamówienie i do regulaminu.',
+      type:'radio',
+      opcje:[
+        {v:'1-dzien', l:'W ciągu 1 dnia roboczego.'},
+        {v:'2-dni', l:'W ciągu 2 dni roboczych.'},
+        {v:'inny', l:'Inaczej:', input:'np. w ciągu 24 godzin'}
+      ],
+      pola:[
+        {id:'wysylka', l:'W ile dni od opłacenia wysyłamy paczkę?', p:'np. 2 dni robocze'}
+      ]
+    }
+  ];
+
+  var RUNDY = {
+    '1': {
+      pytania: PYTANIA_R1, klucz: 'wkg-pytania-sklep-v1', plik: 'odpowiedzi-sklep-etap0.md',
+      tytul: 'Pytania przed startem sklepu',
+      naglowek: 'Sklep internetowy — odpowiedzi na pytania przed startem',
+      wstep: '<p class="lead">Zanim uruchomimy sprzedaż win przez stronę, potrzebujemy kilku Pana/Pani decyzji. Od odpowiedzi zależy, co zbudujemy i w jakiej kolejności. Przy każdym pytaniu jest krótkie wyjaśnienie i propozycje odpowiedzi — wystarczy zaznaczyć albo dopisać własną.</p>' +
+             '<p class="lead">Stan na dziś: na stronie „Nasze wina” widać listę win z cenami, ale nie da się nic zamówić. Koszyk jest przygotowany technicznie i czeka na włączenie.</p>' +
+             '<p class="note"><strong>Ta runda jest zamknięta</strong> — odpowiedzi dotarły 2.12.2026. Zostaje tu do wglądu; pytania uzupełniające są w rundzie 2.</p>'
+    },
+    '2': {
+      pytania: PYTANIA_R2, klucz: 'wkg-pytania-sklep-r2-v1', plik: 'odpowiedzi-sklep-runda2.md',
+      tytul: 'Sklep — pytania uzupełniające',
+      naglowek: 'Sklep internetowy — odpowiedzi, runda 2 (uzupełnienia)',
+      wstep: '<p class="lead">Dziękujemy za odpowiedzi z 2 grudnia. Na ich podstawie: sklep rusza z płatnościami online, odbiorem osobistym i wysyłką kurierem, zaczynając od soku winogronowego.</p>' +
+             '<p class="lead">Żeby przygotować szczegółowy plan, brakuje jeszcze kilku informacji — część pól w pierwszej rundzie została pusta, a kilka odpowiedzi rodzi nowe pytania. To już ostatnia porcja przed rozpoczęciem prac.</p>' +
+             '<p class="note"><strong>Ta runda jest zamknięta</strong> — odpowiedzi dotarły wiadomością 3.12.2026 (zapis: odpowiedzi-sklep-runda2.md). Zostaje tu do wglądu.</p>'
+    }
+  };
+  var nrRundy = new URLSearchParams(location.search).get('runda');
+  if (!RUNDY[nrRundy]) nrRundy = '2';
+  var RUNDA = RUNDY[nrRundy];
+  var PYTANIA = RUNDA.pytania;
+  document.title = RUNDA.tytul + ' — Winnica Kielna Góra';
+  document.getElementById('tytul-rundy').textContent = RUNDA.tytul;
+  document.getElementById('wstep-rundy').innerHTML = RUNDA.wstep;
+  Array.prototype.forEach.call(document.querySelectorAll('.rundy a'), function(a){
+    if (a.getAttribute('data-runda') === nrRundy) a.setAttribute('aria-current', 'page');
+  });
+
+  var STORAGE_KEY = RUNDA.klucz;
   var form = document.getElementById('ankieta');
   var stan = {};
   try { stan = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}') || {}; } catch(e) { stan = {}; }
@@ -408,7 +549,7 @@
       if (p.taknie){
         wrap.appendChild(el('span', {'class':'label', id:key+'-l'}, p.l));
         var g = el('div', {'class':'yesno', role:'radiogroup', 'aria-labelledby':key+'-l'});
-        ['Tak','Nie'].forEach(function(v){
+        (p.wartosci || ['Tak','Nie']).forEach(function(v){
           var lab = el('label', {'class':'opt'});
           lab.appendChild(el('input', {type:'radio', name:key, value:v, 'data-key':key}));
           lab.appendChild(el('span', null, v));
@@ -493,7 +634,7 @@
 
   function tekst(){
     var dzis = new Date().toLocaleDateString('pl-PL');
-    var out = ['# Sklep internetowy — odpowiedzi na pytania przed startem', '',
+    var out = ['# ' + RUNDA.naglowek, '',
       'Wypełniono: ' + dzis, ''];
     PYTANIA.forEach(function(q, i){
       out.push('## ' + (i+1) + '. ' + q.tytul, '');
@@ -535,10 +676,10 @@
 
   document.getElementById('pobierz').addEventListener('click', function(){
     var blob = new Blob([tekst()], {type:'text/markdown;charset=utf-8'});
-    var a = el('a', {href:URL.createObjectURL(blob), download:'odpowiedzi-sklep-etap0.md'});
+    var a = el('a', {href:URL.createObjectURL(blob), download:RUNDA.plik});
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(function(){ URL.revokeObjectURL(a.href); }, 1000);
-    komunikat('Plik „odpowiedzi-sklep-etap0.md” zapisany w folderze pobranych — dołącz go do maila.');
+    komunikat('Plik „' + RUNDA.plik + '” zapisany w folderze pobranych — dołącz go do maila.');
   });
 
   document.getElementById('kopiuj').addEventListener('click', function(){
@@ -556,8 +697,8 @@
   document.getElementById('mail').addEventListener('click', function(){
     var t = tekst();
     // Część programów pocztowych ucina długie odnośniki mailto — wtedy lepiej dołączyć plik.
-    var body = t.length > 1800 ? t.slice(0, 1800) + '\n\n[…ciąg dalszy w załączonym pliku odpowiedzi-sklep-etap0.md]' : t;
-    location.href = 'mailto:?subject=' + encodeURIComponent('Sklep — odpowiedzi na pytania przed startem') +
+    var body = t.length > 1800 ? t.slice(0, 1800) + '\n\n[…ciąg dalszy w załączonym pliku ' + RUNDA.plik + ']' : t;
+    location.href = 'mailto:?subject=' + encodeURIComponent(RUNDA.naglowek) +
       '&body=' + encodeURIComponent(body);
     if (t.length > 1800) komunikat('Odpowiedzi są długie — w mailu jest początek; dołącz też pobrany plik.');
   });
