@@ -137,7 +137,7 @@ w 14 plikach vs. wstawianie go z JS, przycisk „Dodaj” w bloku `#oferta-odmia
 
 - [x] Plan: `.ai/specs/SPEC-013-2026-12-03-koszyk-na-wszystkich-stronach.md` (2026-12-03)
 - [x] Implementacja i testy (SPEC-013 T1–T5, 2026-12-03)
-- [ ] Przegląd w przeglądarce
+- [x] Przegląd w przeglądarce (2026-12-03)
 
 ## 4. Etap 2 — wino w sklepie (nadal odbiór osobisty)
 

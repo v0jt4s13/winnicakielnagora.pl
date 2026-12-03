@@ -285,7 +285,7 @@
     <div class="meta-row">
       <span>Stan na <strong>3 grudnia 2026</strong></span>
       <span>gałąź <code>master</code></span>
-      <span>ostatni commit <code>9d2bd2d</code> (dane sprzedawcy w panelu, SPEC-012)</span>
+      <span>ostatni commit <code>591bac8</code> (koszyk na wszystkich stronach, SPEC-013)</span>
     </div>
 
     <div class="stats">
@@ -343,7 +343,7 @@
       </div>
 
       <div class="done-group">
-        <h3>Sklep i formularze (SPEC-011, SPEC-012)</h3>
+        <h3>Sklep i formularze (SPEC-011, SPEC-012, SPEC-013)</h3>
         <ul class="done-list">
           <li><span class="tick">✓</span><span class="txt"><b>Formularz kontaktowy wysyła przez SMTP</b> <span>— zamiast <code style="font-family:ui-monospace,monospace">alert()</code>; wyzwanie antyspamowe działa na produkcji (<code style="font-family:ui-monospace,monospace">CONTACT_CAPTCHA_SECRET</code> w <code style="font-family:ui-monospace,monospace">EXTRA_SYSTEMD_ENV</code>, 2026-12-03).</span></span></li>
           <li><span class="tick">✓</span><span class="txt"><b>Zamówienie e-mailem</b> <span>— ceny i VAT liczone przez serwer z cennika, mail do winnicy i klienta, gotówka przy odbiorze albo przelew przed odbiorem, faktura z NIP-em; bez zapisu na dysk.</span></span></li>
@@ -351,6 +351,7 @@
           <li><span class="tick">✓</span><span class="txt"><b>Dane sprzedawcy w panelu</b> <span>— nazwa, adres, NIP, REGON/KRS, telefon, e-mail i numer konta; trafiają do maili zamówień oraz regulaminu i polityki (<code style="font-family:ui-monospace,monospace">SPRZEDAWCA_SCIEZKA</code> na produkcji, 2026-12-03).</span></span></li>
           <li><span class="tick">✓</span><span class="txt"><b>Regulamin i polityka prywatności opublikowane jako szkic</b> <span>— z ramką „SZKIC” i <code style="font-family:ui-monospace,monospace">noindex</code>, podlinkowane w stopkach wszystkich stron (2026-12-03).</span></span></li>
           <li><span class="tick">✓</span><span class="txt"><b>Decyzje P1 i P3</b> <span>— koszyk pamięta produkty w przeglądarce; bez numeru konta w panelu tylko gotówka (runda 3).</span></span></li>
+          <li><span class="tick">✓</span><span class="txt"><b>Koszyk na wszystkich podstronach</b> <span>— ikona, licznik i panel zamówienia na 14 stronach, „Dodaj” także na stronach odmian; panel z jednego szablonu w <code style="font-family:ui-monospace,monospace">main.js</code> (SPEC-013, 2026-12-03).</span></span></li>
           <li><span class="tick">✓</span><span class="txt"><b>Formularz Booking sprawdzony ręcznie</b> <span>— daty i liczba osób przechodzą poprawnie (2026-12-02).</span></span></li>
         </ul>
       </div>
@@ -394,7 +395,7 @@
 
   <section id="plan">
     <h2>Co zostało przed publikacją</h2>
-    <p class="lede">14 pozycji w czterech koszykach. Zaznaczaj w miarę przeglądu - stan zapisuje się w tej przeglądarce.</p>
+    <p class="lede">13 pozycji w czterech koszykach. Zaznaczaj w miarę przeglądu - stan zapisuje się w tej przeglądarce.</p>
 
     <div class="progress-bar">
       <div class="progress-track"><div class="progress-fill" id="progress-fill"></div></div>
@@ -435,7 +436,7 @@
 
     <!-- WAŻNE -->
     <div class="plan-group" data-group="important">
-      <div class="plan-group-head"><span class="bar" style="background:var(--important)"></span><h3>Ważne, nieblokujące</h3><span class="count">5 pozycji</span></div>
+      <div class="plan-group-head"><span class="bar" style="background:var(--important)"></span><h3>Ważne, nieblokujące</h3><span class="count">4 pozycje</span></div>
 
       <label class="row cat-important" data-cat="important" data-id="imp-3">
         <input type="checkbox">
@@ -470,14 +471,6 @@
           <span class="why">Koszyk, formularz zamówienia, panel (nowe pola i dane sprzedawcy), motywy jasny/ciemny, 390 px; potem jedno zamówienie na własny adres — czy oba maile dochodzą.</span>
         </span>
         <span class="badge">SPEC-011 T19</span>
-      </label>
-      <label class="row cat-important" data-cat="important" data-id="imp-koszyk-wszedzie">
-        <input type="checkbox">
-        <span class="body">
-          <span class="title">Koszyk na wszystkich podstronach</span>
-          <span class="why">Decyzja Właściciela (runda 3): ikona i panel koszyka mają działać na każdej stronie, tak jak na „Nasze wina”. Do zaplanowania (plan z user stories przed kodem).</span>
-        </span>
-        <span class="badge">TODO-sklep 3a</span>
       </label>
     </div>
 

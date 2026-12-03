@@ -255,11 +255,12 @@ Bez zmian: `localStorage["winnica-koszyk"]` (format w sekcji 1), `/api/zamowieni
 | T5 | Dokumentacja (sekcja 6) | jw. | T1–T4 |
 | T6 | Przegląd w przeglądarce (ręcznie, właściciel repo) | — | T1–T5 |
 
-- [x] T1 · [x] T2 · [x] T3 · [x] T4 · [x] T5 · [ ] T6
+- [x] T1 · [x] T2 · [x] T3 · [x] T4 · [x] T5 · [x] T6
 
 ## Changelog
 
 ### 2026-12-03
+- Wdrożone na produkcję; przegląd w przeglądarce potwierdzony przez właściciela repo (T6).
 - Druga recenzja PASS 4/5; doprecyzowane: `#cart-empty` w stanie błędu, `icon-cart` już wszędzie, kontener w `initWineOffer`, podpięcie testu.
 - Po recenzji spec-reviewer (NEEDS WORK 3/5): D1–D5 zatwierdzone przez Właściciela; kontrakty
   istniejących funkcji, wzorzec i lista id szablonu, `initKoszyk` i miejsce rejestracji, „Dodaj”
