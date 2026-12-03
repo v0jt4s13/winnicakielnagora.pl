@@ -429,7 +429,7 @@ w pętli wyjątków) i sprawdzić `"+48 600 100 200" in komunikat`.
 | T6 | Znaczniki w dokumentach + `_oddaj` | `regulamin.html`, `polityka-prywatnosci.html`, `wsgi.py`, `tools/test-routing.py` | T1 |
 | T7 | Dokumentacja (sekcja 9) | jw. | T1–T6 |
 
-- [x] T1 · [ ] T2 · [ ] T3 · [ ] T4 · [ ] T5 · [ ] T6 · [ ] T7
+- [x] T1 · [x] T2 · [ ] T3 · [ ] T4 · [ ] T5 · [ ] T6 · [ ] T7
 
 ## Changelog
 
