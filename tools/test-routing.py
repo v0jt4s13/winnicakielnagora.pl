@@ -435,6 +435,30 @@ def sprawdz_zamowienie() -> int:
         zadanie.content_length = None
         zadanie.get_json = lambda silent=False: None
 
+    # SPEC-012: regulamin i polityka z danymi sprzedawcy z panelu (po starcie sklepu publiczne).
+    oryginalny_sprzedawca = wsgi.sprzedawca.wczytaj
+    wsgi.sprzedawca.wczytaj = lambda: {**wsgi.sprzedawca.DOMYSLNE, "telefon": "+48 600 100 200",
+                                       "email": "nowy@example.invalid"}
+    try:
+        sprawdz("regulamin nadal 404 przed startem", wynik("regulamin.html")[1] == 404)
+        wsgi.PLIKI_PUBLICZNE.add("regulamin.html")
+        wsgi.PLIKI_PUBLICZNE.add("polityka-prywatnosci.html")
+        for strona in ("regulamin.html", "polityka-prywatnosci.html"):
+            odp = wsgi.serve(strona)
+            sprawdz(f"{strona}: telefon z panelu",
+                    'data-sprzedawca="telefon">+48 600 100 200<' in odp.tresc)
+            sprawdz(f"{strona}: e-mail z panelu (tresc i mailto)",
+                    'href="mailto:nowy@example.invalid">nowy@example.invalid<' in odp.tresc)
+            sprawdz(f"{strona}: stary telefon tylko w stopce (poza zakresem)",
+                    odp.tresc.count("+48 788 058 533") == 1)
+            sprawdz(f"{strona}: no-cache", odp.headers.get("Cache-Control") == "no-cache")
+        sprawdz("regulamin: pusta forma prawna zostawia placeholder",
+                'data-sprzedawca="forma_prawna">[UZUPEŁNIA PRAWNIK]<' in wsgi.serve("regulamin.html").tresc)
+    finally:
+        wsgi.PLIKI_PUBLICZNE.discard("regulamin.html")
+        wsgi.PLIKI_PUBLICZNE.discard("polityka-prywatnosci.html")
+        wsgi.sprzedawca.wczytaj = oryginalny_sprzedawca
+
     zrodlo = (PROJEKT / "wsgi.py").read_text(encoding="utf-8")
     sprawdz("wsgi.py nie liczy cen zamowienia (GUARDRAILS #3)",
             "cena_brutto" not in zrodlo and "rabat_procent" not in zrodlo)

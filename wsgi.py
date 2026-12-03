@@ -787,8 +787,18 @@ def _strona_glowna_z_paskiem(pora: str | None, slowo: str | None,
                                  "Cache-Control": "no-store"})
 
 
+# Regulamin i polityka dostaja dane sprzedawcy z panelu (SPEC-012) — podstawienie
+# znacznikow data-sprzedawca robi sprzedawca.wstaw_do_html, tu tylko odczyt i odpowiedz.
+STRONY_Z_DANYMI_SPRZEDAWCY = {"regulamin.html", "polityka-prywatnosci.html"}
+
+
 def _oddaj(wzgledna: str):
     """send_from_directory + Cache-Control zalezny od rozszerzenia."""
+    if wzgledna in STRONY_Z_DANYMI_SPRZEDAWCY:
+        tresc = (STATIC_ROOT / wzgledna).read_text(encoding="utf-8")
+        return Response(sprzedawca.wstaw_do_html(tresc, sprzedawca.wczytaj()), 200,
+                        {"Content-Type": "text/html; charset=utf-8",
+                         "Cache-Control": "no-cache"})
     odpowiedz = send_from_directory(STATIC_ROOT, wzgledna)
     naglowek = CACHE_WG_ROZSZERZENIA.get(Path(wzgledna).suffix.lower())
     if naglowek:
