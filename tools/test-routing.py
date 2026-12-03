@@ -142,9 +142,8 @@ PRZYPADKI = [
     ("sklep.html",                    "sklep.html",                  200),
     ("noclegi.html",                  "noclegi.html",                200),
     ("odmiany-winogron.html",         "odmiany-winogron.html",       200),
-    # SPEC-011: szkice regulaminu i polityki niedostepne do startu (sekcja 8)
-    ("regulamin.html",                "404.html",                    404),
-    ("polityka-prywatnosci.html",     "404.html",                    404),
+    # regulamin.html i polityka-prywatnosci.html: publiczne od 2026-12-03, renderowane
+    # z danymi sprzedawcy — sprawdza sprawdz_zamowienie() (nie ida przez send_from_directory)
     ("zamowienia.py",                 "404.html",                    404),
 ]
 
@@ -440,11 +439,10 @@ def sprawdz_zamowienie() -> int:
     wsgi.sprzedawca.wczytaj = lambda: {**wsgi.sprzedawca.DOMYSLNE, "telefon": "+48 600 100 200",
                                        "email": "nowy@example.invalid"}
     try:
-        sprawdz("regulamin nadal 404 przed startem", wynik("regulamin.html")[1] == 404)
-        wsgi.PLIKI_PUBLICZNE.add("regulamin.html")
-        wsgi.PLIKI_PUBLICZNE.add("polityka-prywatnosci.html")
         for strona in ("regulamin.html", "polityka-prywatnosci.html"):
             odp = wsgi.serve(strona)
+            sprawdz(f"{strona}: publiczna (200) od 2026-12-03", getattr(odp, "kod", None) == 200)
+            sprawdz(f"{strona}: ramka SZKIC", "SZKIC — do przeglądu prawnika" in odp.tresc)
             sprawdz(f"{strona}: telefon z panelu",
                     'data-sprzedawca="telefon">+48 600 100 200<' in odp.tresc)
             sprawdz(f"{strona}: e-mail z panelu (tresc i mailto)",
@@ -452,11 +450,11 @@ def sprawdz_zamowienie() -> int:
             sprawdz(f"{strona}: stary telefon tylko w stopce (poza zakresem)",
                     odp.tresc.count("+48 788 058 533") == 1)
             sprawdz(f"{strona}: no-cache", odp.headers.get("Cache-Control") == "no-cache")
+            sprawdz(f"{strona}: noindex do przegladu prawnika",
+                    odp.headers.get("X-Robots-Tag", "").startswith("noindex"))
         sprawdz("regulamin: pusta forma prawna zostawia placeholder",
                 'data-sprzedawca="forma_prawna">[UZUPEŁNIA PRAWNIK]<' in wsgi.serve("regulamin.html").tresc)
     finally:
-        wsgi.PLIKI_PUBLICZNE.discard("regulamin.html")
-        wsgi.PLIKI_PUBLICZNE.discard("polityka-prywatnosci.html")
         wsgi.sprzedawca.wczytaj = oryginalny_sprzedawca
 
     zrodlo = (PROJEKT / "wsgi.py").read_text(encoding="utf-8")

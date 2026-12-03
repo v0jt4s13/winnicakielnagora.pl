@@ -51,7 +51,12 @@ ikona koszyka w nagłówkach innych stron niż `sklep.html`.
 | Regulamin, polityka | Szkic od nas, publikacja dopiero po przeglądzie prawnika |
 | Dane win | Właściciel poprawia sam w panelu (warunek etapu 2) |
 
-### Decyzje do potwierdzenia (P1–P3)
+### Decyzje do potwierdzenia (P1–P3) — rozstrzygnięte 2026-12-03 (`odpowiedzi-sklep-runda3.md`)
+
+- **P1: tak** (koszyk w `localStorage`).
+- **P2: zmiana** — koszyk ma być widoczny i działać na każdej podstronie, jak na `sklep.html`.
+  Osobne zadanie (`TODO-sklep.md`, sekcja 3a), poza tym specem.
+- **P3: tak** — numer konta w panelu (SPEC-012); bez wpisu tylko gotówka.
 
 Implementacja może ruszyć z rekomendacją; wariant „Nie” jest opisany, żeby nie trzeba było dopytywać.
 
@@ -569,8 +574,9 @@ Repo ma `KOSZYK_WLACZONY = false` i cennik bez `sprzedaz_online`, więc do podgl
 1. Testy zielone; przegląd w przeglądarce (`classic`, `dark`, 390 px, konsola bez błędów) — zgodnie
    z AGENTS.md: przed użyciem automatyzacji przeglądarki zapytać użytkownika.
 2. Brakujący `<symbol id="icon-sprout">` dodany (dotyczy też kontaktu).
-3. Regulamin i polityka po przeglądzie prawnika: ramka „SZKIC” i `noindex` usunięte, pola
-   „[UZUPEŁNIA PRAWNIK]” wypełnione; linki w 12 stopkach, `PLIKI_PUBLICZNE`, `sitemap.xml`.
+3. Regulamin i polityka po przeglądzie prawnika: ramka „SZKIC” i `noindex` (meta + `PLIKI_NIEINDEKSOWANE`)
+   usunięte, pola „[UZUPEŁNIA PRAWNIK]” wypełnione, strony w `sitemap.xml`. **Zrobione wcześniej
+   (2026-12-03, decyzja Właściciela):** strony w `PLIKI_PUBLICZNE` jako SZKIC, linki w stopkach 14 stron.
 4. `ZAMOWIENIA_NUMER_KONTA` ustawione; zamówienie testowe na własny adres (oba maile dotarły).
 5. W panelu (produkcja): dane soku poprawne (nazwa, pojemność, opis), `stawka_vat` soku ustawiona,
    `sprzedaz_online` zaznaczone. **Ten krok faktycznie uruchamia sprzedaż** — wykonać po 1–4.
@@ -674,6 +680,7 @@ T10 → T11 → T12 → T13 → T14 → T15 (front) → T16 → T17 → T18 → 
 ## Changelog
 
 ### 2026-12-03
+- Runda 3: P1 i P3 potwierdzone, P2 zmienione (koszyk na wszystkich stronach — osobne zadanie); regulamin i polityka opublikowane jako SZKIC z noindex, linki w stopkach.
 - Dane sprzedawcy i numer konta z panelu (SPEC-012) zamiast stałych i samego env.
 - Faktura: adres rozbity na `adres` (ulica i numer), `kod_pocztowy` i `miejscowosc` — wszystkie wymagane.
 - `KOSZYK_WLACZONY = true` przed resztą checklisty startu; sprzedaż bramkowana flagą `sprzedaz_online` w panelu.

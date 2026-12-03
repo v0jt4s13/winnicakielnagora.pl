@@ -8,7 +8,8 @@
 <!--
   Interaktywne pytania do Właściciela przed startem sklepu (TODO-sklep.md).
   Runda 1 (?runda=1) = PYTANIA-sklep-etap0.md, odpowiedzi: odpowiedzi-sklep-etap0.md.
-  Runda 2 (domyślna) = braki z TODO-sklep.md, sekcja 0.1.
+  Runda 2 (?runda=2) = braki z TODO-sklep.md, sekcja 0.1; odpowiedzi: odpowiedzi-sklep-runda2.md.
+  Runda 3 (domyślna) = sprawy otwarte przed startem sprzedaży (SPEC-011 §8, P1–P3, SPEC-012).
   Samodzielny plik: działa otwarty z dysku (file://) i z serwera. Odpowiedzi zapisują się
   w localStorage tej przeglądarki; eksport do Markdown / schowka / e-maila — bez backendu.
   Treść rundy 1 trzymaj w zgodzie z PYTANIA-sklep-etap0.md.
@@ -212,6 +213,7 @@
     <h1 id="tytul-rundy">Pytania przed startem sklepu</h1>
     <div id="wstep-rundy"></div>
     <nav class="rundy" aria-label="Rundy pytań">
+      <a href="?runda=3" data-runda="3">Runda 3 — odpowiedziana 3.12.2026</a>
       <a href="?runda=2" data-runda="2">Runda 2 — odpowiedziana 3.12.2026</a>
       <a href="?runda=1" data-runda="1">Runda 1 — odesłana 2.12.2026</a>
     </nav>
@@ -467,6 +469,72 @@
     }
   ];
 
+  // Runda 3 — sprawy otwarte przed włączeniem sprzedaży (stan 2026-12-03).
+  var PYTANIA_R3 = [
+    {
+      id:'r3q1', tytul:'Czy koszyk ma pamiętać produkty po zamknięciu strony?',
+      why:'<strong>Dlaczego pytamy:</strong> dziś koszyk zapamiętuje w przeglądarce klienta, co i ile dodał (tylko produkty i ilości, bez danych osobowych i bez cen). Dzięki temu klient może wrócić później i dokończyć zamówienie. Wdrożyliśmy tak według rekomendacji — potrzebujemy Pana/Pani potwierdzenia.',
+      type:'radio',
+      opcje:[
+        {v:'tak', l:'Tak, niech koszyk pamięta produkty.'},
+        {v:'nie', l:'Nie — koszyk ma się czyścić po zamknięciu lub odświeżeniu strony.'}
+      ]
+    },
+    {
+      id:'r3q2', tytul:'Gdzie ma być widoczna ikona koszyka?',
+      why:'<strong>Dlaczego pytamy:</strong> dziś ikona koszyka jest tylko na stronie „Nasze wina”, tam gdzie dodaje się produkty. Pokazanie jej na wszystkich stronach to osobna, większa zmiana.',
+      type:'radio',
+      opcje:[
+        {v:'sklep', l:'Wystarczy na stronie „Nasze wina”.'},
+        {v:'wszedzie', l:'Na wszystkich stronach witryny.'}
+      ]
+    },
+    {
+      id:'r3q3', tytul:'Stawka VAT i dane soku w cenniku',
+      why:'<strong>Dlaczego pytamy:</strong> sprzedaż zaczynamy od soku. W panelu, przy pozycji soku, są nowe pola: „Stawka VAT (%)” (puste = 23% jak wino) i „Sprzedaż online”. Warto też sprawdzić nazwę, pojemność i opis soku — w wersji startowej były niespójne (np. „750 ml” w nazwie, a 3 litry w opisie).',
+      type:'radio',
+      opcje:[
+        {v:'panel', l:'Ustawię stawkę VAT i poprawię dane soku sam(a) w panelu.'},
+        {v:'stawka', l:'Stawka VAT na sok to:', input:'np. 5%'},
+        {v:'ksiegowy', l:'Sprawdzę stawkę z księgowym i dam znać.'}
+      ]
+    },
+    {
+      id:'r3q4', tytul:'Numer konta do przelewu',
+      why:'<strong>Dlaczego pytamy:</strong> numer konta wpisuje się teraz w panelu, w nowej sekcji „Dane sprzedawcy”. Dopóki pole jest puste, klient w formularzu zamówienia widzi tylko płatność gotówką przy odbiorze.',
+      type:'radio',
+      opcje:[
+        {v:'wpisze', l:'Wpiszę numer konta w panelu.'},
+        {v:'gotowka', l:'Na start wystarczy gotówka przy odbiorze.'}
+      ]
+    },
+    {
+      id:'r3q5', tytul:'Regulamin i polityka prywatności — przegląd prawnika',
+      why:'<strong>Dlaczego pytamy:</strong> szkice obu dokumentów są gotowe, ale nie są jeszcze widoczne na stronie. Prawnik uzupełnia miejsca oznaczone „[UZUPEŁNIA PRAWNIK]” (m.in. formę prawną, zwroty i reklamacje). Bez tego nie powinniśmy włączać sprzedaży.',
+      type:'radio',
+      opcje:[
+        {v:'przekazane', l:'Szkice są u prawnika — spodziewany termin:', input:'np. połowa grudnia'},
+        {v:'przekaze', l:'Przekażę je prawnikowi — proszę o pliki do wysłania.'},
+        {v:'gotowe', l:'Mamy już sprawdzone teksty — prześlę je.'}
+      ],
+      pola:[
+        {id:'forma', l:'Forma prawna (jeśli już znana) — można ją też wpisać w panelu, sekcja „Dane sprzedawcy”', p:'np. jednoosobowa działalność gospodarcza'}
+      ]
+    },
+    {
+      id:'r3q6', tytul:'Zamówienie testowe i termin startu',
+      why:'<strong>Dlaczego pytamy:</strong> przed startem warto złożyć jedno zamówienie testowe na własny adres e-mail i sprawdzić, czy dochodzą oba maile (do winnicy i do klienta). Potem sprzedaż włącza się jednym kliknięciem: „Sprzedaż online” przy soku w panelu.',
+      type:'radio',
+      opcje:[
+        {v:'razem', l:'Zróbmy zamówienie testowe razem — proszę o kontakt.'},
+        {v:'sam', l:'Zrobię je sam(a).'}
+      ],
+      pola:[
+        {id:'termin', l:'Kiedy chcemy uruchomić sprzedaż soku?', p:'np. od 15 grudnia, po przeglądzie prawnika'}
+      ]
+    }
+  ];
+
   var RUNDY = {
     '1': {
       pytania: PYTANIA_R1, klucz: 'wkg-pytania-sklep-v1', plik: 'odpowiedzi-sklep-etap0.md',
@@ -483,10 +551,18 @@
       wstep: '<p class="lead">Dziękujemy za odpowiedzi z 2 grudnia. Na ich podstawie: sklep rusza z płatnościami online, odbiorem osobistym i wysyłką kurierem, zaczynając od soku winogronowego.</p>' +
              '<p class="lead">Żeby przygotować szczegółowy plan, brakuje jeszcze kilku informacji — część pól w pierwszej rundzie została pusta, a kilka odpowiedzi rodzi nowe pytania. To już ostatnia porcja przed rozpoczęciem prac.</p>' +
              '<p class="note"><strong>Ta runda jest zamknięta</strong> — odpowiedzi dotarły wiadomością 3.12.2026 (zapis: odpowiedzi-sklep-runda2.md). Zostaje tu do wglądu.</p>'
+    },
+    '3': {
+      pytania: PYTANIA_R3, klucz: 'wkg-pytania-sklep-r3-v1', plik: 'odpowiedzi-sklep-runda3.md',
+      tytul: 'Sklep — ostatnie sprawy przed startem',
+      naglowek: 'Sklep internetowy — odpowiedzi, runda 3 (przed startem sprzedaży)',
+      wstep: '<p class="lead">Dziękujemy za dotychczasowe odpowiedzi. Zamówienia z odbiorem osobistym są gotowe po stronie technicznej: klient dodaje produkt do koszyka, wypełnia formularz, a winnica i klient dostają e-maile. Płatność: gotówka przy odbiorze albo przelew przed odbiorem.</p>' +
+             '<p class="lead">W panelu są dwie nowe rzeczy: przy pozycji cennika pola „Stawka VAT (%)” i „Sprzedaż online”, a na dole sekcja „Dane sprzedawcy” (nazwa, adres, NIP, telefon, e-mail, numer konta). Sprzedaż ruszy, gdy przy soku zaznaczy Pan/Pani „Sprzedaż online” — zanim to nastąpi, zostało kilka spraw poniżej.</p>' +
+             '<p class="note"><strong>Odpowiedzi dotarły wiadomością 3.12.2026</strong> (zapis: odpowiedzi-sklep-runda3.md). Otwarte zostaje tylko zamówienie testowe i termin startu.</p>'
     }
   };
   var nrRundy = new URLSearchParams(location.search).get('runda');
-  if (!RUNDY[nrRundy]) nrRundy = '2';
+  if (!RUNDY[nrRundy]) nrRundy = '3';
   var RUNDA = RUNDY[nrRundy];
   var PYTANIA = RUNDA.pytania;
   document.title = RUNDA.tytul + ' — Winnica Kielna Góra';

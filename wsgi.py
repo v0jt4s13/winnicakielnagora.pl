@@ -57,7 +57,7 @@ app.wsgi_app = ObetnijPrzedrostek(app.wsgi_app)
 # Wpuszczamy tylko to, co ma trafic do przegladarki.
 PLIKI_PUBLICZNE = {"index.html", "404.html", "sitemap.xml", "robots.txt", "favicon.ico",
                    "favicon.svg", "plan-startu.html", "sklep.html", "noclegi.html",
-                   "odmiany-winogron.html"}
+                   "odmiany-winogron.html", "regulamin.html", "polityka-prywatnosci.html"}
 # `data` nie ma tu wpisu celowo: /data/wina.json obsluguje osobna trasa, ktora czyta
 # plik roboczy spoza katalogu wdrozenia.
 KATALOGI_PUBLICZNE = {"assets", "attached_assets", "wina", "filmy"}
@@ -65,7 +65,9 @@ KATALOGI_PUBLICZNE = {"assets", "attached_assets", "wina", "filmy"}
 PLIKI_PANELU = {"tools/panel/panel.html", "tools/panel/panel.css", "tools/panel/panel.js"}
 # Serwowane publicznie, ale z X-Robots-Tag: noindex — wewnetrzna strona planu startu
 # ma byc osiagalna z linku, nie z wyszukiwarki (decyzja Wlasciciela 2026-09-08).
-PLIKI_NIEINDEKSOWANE = {"plan-startu.html"}
+# Regulamin i polityka: publiczne od 2026-12-03 jako SZKIC (ramka w tresci) — noindex do
+# przegladu prawnika (decyzja Wlasciciela; SPEC-011 sekcja 8). Po przegladzie usunac stad.
+PLIKI_NIEINDEKSOWANE = {"plan-startu.html", "regulamin.html", "polityka-prywatnosci.html"}
 # Strony wewnetrzne tylko dla zalogowanych do panelu. Leza w korzeniu repo, ale nie ma ich
 # w PLIKI_PUBLICZNE, wiec pod wlasnym adresem daja 404 — osiagalne wylacznie jako
 # /tools/panel/<plik>, za tym samym Basic Auth co panel. Osobny zbior, a nie PLIKI_PANELU:
@@ -796,9 +798,10 @@ def _oddaj(wzgledna: str):
     """send_from_directory + Cache-Control zalezny od rozszerzenia."""
     if wzgledna in STRONY_Z_DANYMI_SPRZEDAWCY:
         tresc = (STATIC_ROOT / wzgledna).read_text(encoding="utf-8")
-        return Response(sprzedawca.wstaw_do_html(tresc, sprzedawca.wczytaj()), 200,
-                        {"Content-Type": "text/html; charset=utf-8",
-                         "Cache-Control": "no-cache"})
+        naglowki = {"Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-cache"}
+        if wzgledna in PLIKI_NIEINDEKSOWANE:
+            naglowki["X-Robots-Tag"] = "noindex, nofollow"
+        return Response(sprzedawca.wstaw_do_html(tresc, sprzedawca.wczytaj()), 200, naglowki)
     odpowiedz = send_from_directory(STATIC_ROOT, wzgledna)
     naglowek = CACHE_WG_ROZSZERZENIA.get(Path(wzgledna).suffix.lower())
     if naglowek:

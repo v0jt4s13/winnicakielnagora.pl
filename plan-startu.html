@@ -9,7 +9,7 @@
   Serwowana pod /plan-startu.html (PLIKI_PUBLICZNE w wsgi.py), ale z nagłówkiem
   X-Robots-Tag: noindex, nofollow — ma być osiągalna z linku, nie z wyszukiwarki.
   Decyzja Właściciela 2026-09-08 (wcześniej wyłącznie lokalnie).
-  Źródła: TODO.md, .ai/GUARDRAILS.md, audit/2026-09-02-homepage, SPEC-001…006.
+  Źródła: TODO.md, .ai/GUARDRAILS.md, audit/2026-09-02-homepage, SPEC-001…012, TODO-sklep.md.
 -->
 <style>
   @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Work+Sans:wght@400;500;600;700&display=swap');
@@ -283,16 +283,16 @@
     </p>
 
     <div class="meta-row">
-      <span>Stan na <strong>8 września 2026</strong></span>
+      <span>Stan na <strong>3 grudnia 2026</strong></span>
       <span>gałąź <code>master</code></span>
-      <span>ostatni commit <code>509ed97</code> (strony win: menu w nagłówku)</span>
+      <span>ostatni commit <code>9d2bd2d</code> (dane sprzedawcy w panelu, SPEC-012)</span>
     </div>
 
     <div class="stats">
       <div class="stat"><div class="n">1 ha</div><div class="l">powierzchnia winnicy</div></div>
       <div class="stat"><div class="n">7</div><div class="l">odmian (4 białe, 3 czerwone)</div></div>
-      <div class="stat"><div class="n">8</div><div class="l">pozycji w cenniku, 15–222 zł</div></div>
-      <div class="stat"><div class="n">4</div><div class="l">motywy strony</div></div>
+      <div class="stat"><div class="n">10</div><div class="l">pozycji w cenniku (8 dostępnych), 15–40 zł</div></div>
+      <div class="stat"><div class="n">2</div><div class="l">motywy strony (jasny i ciemny)</div></div>
     </div>
   </header>
 
@@ -322,7 +322,7 @@
       <div class="done-group">
         <h3>Zakres oferty na start (SPEC-006)</h3>
         <ul class="done-list">
-          <li><span class="tick">✓</span><span class="txt"><b>Sprzedaż online ukryta na start</b> <span>— sekcja sklepu i koszyk za flagą <code style="font-family:ui-monospace,monospace">SKLEP_WLACZONY</code>; kod koszyka i <code style="font-family:ui-monospace,monospace">data/wina.json</code> nietknięte, gotowe do przywrócenia.</span></span></li>
+          <li><span class="tick">✓</span><span class="txt"><b>Zamówienia z odbiorem osobistym — kod gotowy</b> <span>— koszyk i formularz zamówienia na <code style="font-family:ui-monospace,monospace">sklep.html</code> (SPEC-011); flaga <code style="font-family:ui-monospace,monospace">KOSZYK_WLACZONY</code> włączona, ale „Dodaj” dostają tylko pozycje z „Sprzedażą online” zaznaczoną w panelu — dziś żadna.</span></span></li>
           <li><span class="tick">✓</span><span class="txt"><b>Degustacje zdjęte z treści</b> <span>— karta „Co się u nas dzieje" (wyprzedaże roczników, pikniki, spotkania przy zbiorach) zamiast „Degustacje po umówieniu".</span></span></li>
           <li><span class="tick">✓</span><span class="txt"><b>Nowa sekcja „Noclegi"</b> <span>- trzy pokoje w budynku winiarni; formularz z datami i liczbą osób kieruje na ofertę obiektu na Booking.com, bez osadzonego widgetu ani iframe (sprawdzony ręcznie przez Właściciela, 2026-12-02).</span></span></li>
           <li><span class="tick">✓</span><span class="txt"><b>Nawigacja odchudzona</b> <span>— bez „Sklep" i „Degustacje", z „Noclegi"; hero z jednym przyciskiem; podstrony odmian kierują do kontaktu.</span></span></li>
@@ -343,6 +343,19 @@
       </div>
 
       <div class="done-group">
+        <h3>Sklep i formularze (SPEC-011, SPEC-012)</h3>
+        <ul class="done-list">
+          <li><span class="tick">✓</span><span class="txt"><b>Formularz kontaktowy wysyła przez SMTP</b> <span>— zamiast <code style="font-family:ui-monospace,monospace">alert()</code>; wyzwanie antyspamowe działa na produkcji (<code style="font-family:ui-monospace,monospace">CONTACT_CAPTCHA_SECRET</code> w <code style="font-family:ui-monospace,monospace">EXTRA_SYSTEMD_ENV</code>, 2026-12-03).</span></span></li>
+          <li><span class="tick">✓</span><span class="txt"><b>Zamówienie e-mailem</b> <span>— ceny i VAT liczone przez serwer z cennika, mail do winnicy i klienta, gotówka przy odbiorze albo przelew przed odbiorem, faktura z NIP-em; bez zapisu na dysk.</span></span></li>
+          <li><span class="tick">✓</span><span class="txt"><b>Stawka VAT i sprzedaż online per produkt w panelu</b> <span>— pola „Stawka VAT (%)” i „Sprzedaż online” przy pozycji cennika.</span></span></li>
+          <li><span class="tick">✓</span><span class="txt"><b>Dane sprzedawcy w panelu</b> <span>— nazwa, adres, NIP, REGON/KRS, telefon, e-mail i numer konta; trafiają do maili zamówień oraz regulaminu i polityki (<code style="font-family:ui-monospace,monospace">SPRZEDAWCA_SCIEZKA</code> na produkcji, 2026-12-03).</span></span></li>
+          <li><span class="tick">✓</span><span class="txt"><b>Regulamin i polityka prywatności opublikowane jako szkic</b> <span>— z ramką „SZKIC” i <code style="font-family:ui-monospace,monospace">noindex</code>, podlinkowane w stopkach wszystkich stron (2026-12-03).</span></span></li>
+          <li><span class="tick">✓</span><span class="txt"><b>Decyzje P1 i P3</b> <span>— koszyk pamięta produkty w przeglądarce; bez numeru konta w panelu tylko gotówka (runda 3).</span></span></li>
+          <li><span class="tick">✓</span><span class="txt"><b>Formularz Booking sprawdzony ręcznie</b> <span>— daty i liczba osób przechodzą poprawnie (2026-12-02).</span></span></li>
+        </ul>
+      </div>
+
+      <div class="done-group">
         <h3>Wydajność i SEO</h3>
         <ul class="done-list">
           <li><span class="tick">✓</span><span class="txt"><b>Hero: 1,9 MB → 167 kB</b> <span>WebP, kompresja, nagłówki cache dla obrazów i fontów.</span></span></li>
@@ -357,7 +370,7 @@
       <div class="done-group">
         <h3>Design i UX</h3>
         <ul class="done-list">
-          <li><span class="tick">✓</span><span class="txt"><b>Cztery motywy w pełnym parytecie</b> <span>classic, modern, rustic, dark — 29 zmiennych CSS każdy.</span></span></li>
+          <li><span class="tick">✓</span><span class="txt"><b>Dwa motywy w pełnym parytecie</b> <span>classic i dark — 31 zmiennych CSS każdy (modern, rustic, light usunięte 2026-09-18).</span></span></li>
           <li><span class="tick">✓</span><span class="txt"><b>Motyw dark włącza się sam po zmroku</b> <span>— jedyny motyw, który strona wybiera bez udziału gościa.</span></span></li>
           <li><span class="tick">✓</span><span class="txt"><b>Animacje przy przewijaniu</b> <span>i zwijane sekcje panelu redakcyjnego (SPEC-004).</span></span></li>
           <li><span class="tick">✓</span><span class="txt"><b>Hero mieści się na wąskim telefonie</b> <span>— lockup ikona + H1 układa się w kolumnę poniżej 640&nbsp;px, tytuł zmniejszony; koniec ucinania na 390&nbsp;px (audyt 2026-09-02).</span></span></li>
@@ -381,7 +394,7 @@
 
   <section id="plan">
     <h2>Co zostało przed publikacją</h2>
-    <p class="lede">11 pozycji w czterech koszykach. Zaznaczaj w miarę przeglądu - stan zapisuje się w tej przeglądarce.</p>
+    <p class="lede">14 pozycji w czterech koszykach. Zaznaczaj w miarę przeglądu - stan zapisuje się w tej przeglądarce.</p>
 
     <div class="progress-bar">
       <div class="progress-track"><div class="progress-fill" id="progress-fill"></div></div>
@@ -422,7 +435,7 @@
 
     <!-- WAŻNE -->
     <div class="plan-group" data-group="important">
-      <div class="plan-group-head"><span class="bar" style="background:var(--important)"></span><h3>Ważne, nieblokujące</h3><span class="count">3 pozycje</span></div>
+      <div class="plan-group-head"><span class="bar" style="background:var(--important)"></span><h3>Ważne, nieblokujące</h3><span class="count">5 pozycji</span></div>
 
       <label class="row cat-important" data-cat="important" data-id="imp-3">
         <input type="checkbox">
@@ -450,20 +463,28 @@
         </span>
         <span class="badge">TODO #35</span>
       </label>
+      <label class="row cat-important" data-cat="important" data-id="imp-sklep">
+        <input type="checkbox">
+        <span class="body">
+          <span class="title">Przegląd sklepu w przeglądarce i zamówienie testowe</span>
+          <span class="why">Koszyk, formularz zamówienia, panel (nowe pola i dane sprzedawcy), motywy jasny/ciemny, 390 px; potem jedno zamówienie na własny adres — czy oba maile dochodzą.</span>
+        </span>
+        <span class="badge">SPEC-011 T19</span>
+      </label>
+      <label class="row cat-important" data-cat="important" data-id="imp-koszyk-wszedzie">
+        <input type="checkbox">
+        <span class="body">
+          <span class="title">Koszyk na wszystkich podstronach</span>
+          <span class="why">Decyzja Właściciela (runda 3): ikona i panel koszyka mają działać na każdej stronie, tak jak na „Nasze wina”. Do zaplanowania (plan z user stories przed kodem).</span>
+        </span>
+        <span class="badge">TODO-sklep 3a</span>
+      </label>
     </div>
 
     <!-- DECYZJE -->
     <div class="plan-group" data-group="decision">
       <div class="plan-group-head"><span class="bar" style="background:var(--decision)"></span><h3>Decyzja Właściciela</h3><span class="count">3 pozycje</span></div>
 
-      <label class="row cat-decision" data-cat="decision" data-id="dec-1">
-        <input type="checkbox">
-        <span class="body">
-          <span class="title">Formularz kontaktowy kończy się <code style="font-family:ui-monospace,monospace">alert()</code>, nic nie wysyła</span>
-          <span class="why">Sklep jest już ukryty, ale formularz zostaje. Realna wysyłka to backend (zadanie rozmiaru L) — albo uczciwie napisać „napisz do nas mailem".</span>
-        </span>
-        <span class="badge">TODO #7</span>
-      </label>
 
       <label class="row cat-decision" data-cat="decision" data-id="dec-2">
         <input type="checkbox">
@@ -482,11 +503,21 @@
         </span>
         <span class="badge">TODO #17</span>
       </label>
+      <label class="row cat-decision" data-cat="decision" data-id="dec-sok">
+        <input type="checkbox">
+        <span class="body">
+          <span class="title">Włączenie sprzedaży soku w panelu</span>
+          <span class="why">Przy pozycji soku: poprawić nazwę, pojemność i opis, wpisać „Stawkę VAT (%)” i zaznaczyć „Sprzedaż online”. Dopiero ten krok uruchamia zamówienia — po przeglądzie prawnika i zamówieniu testowym.</span>
+        </span>
+        <span class="badge">SPEC-011 §8</span>
+      </label>
+
+
     </div>
 
     <!-- CZEKA NA MATERIAŁY -->
     <div class="plan-group" data-group="waiting">
-      <div class="plan-group-head"><span class="bar" style="background:var(--waiting)"></span><h3>Czeka na materiały</h3><span class="count">3 pozycje</span></div>
+      <div class="plan-group-head"><span class="bar" style="background:var(--waiting)"></span><h3>Czeka na materiały</h3><span class="count">4 pozycje</span></div>
 
       <label class="row cat-waiting" data-cat="waiting" data-id="wait-5">
         <input type="checkbox">
@@ -514,6 +545,14 @@
         </span>
         <span class="badge">TODO #14</span>
       </label>
+      <label class="row cat-waiting" data-cat="waiting" data-id="wait-prawnik">
+        <input type="checkbox">
+        <span class="body">
+          <span class="title">Regulamin i polityka prywatności — przegląd prawnika</span>
+          <span class="why">Strony są już publiczne jako SZKIC (ramka, noindex) i podlinkowane w stopkach (2026-12-03). Prawnik uzupełnia pola „[UZUPEŁNIA PRAWNIK]” (m.in. formę prawną — można ją wpisać w panelu); potem usunąć ramkę i noindex, dodać do sitemapy.</span>
+        </span>
+        <span class="badge">SPEC-011 §8</span>
+      </label>
     </div>
   </section>
 
@@ -528,12 +567,15 @@
       <label class="test-row" data-id="test-4"><input type="checkbox"><code>python3 tools/test-cennik-sciezka.py</code><span class="note">ścieżka żywego cennika</span></label>
       <label class="test-row" data-id="test-5"><input type="checkbox"><code>python3 tools/test-wydarzenia.py</code><span class="note">filtr widoczności wydarzeń</span></label>
       <label class="test-row" data-id="test-6"><input type="checkbox"><code>python3 tools/test-serwowanie.py</code><span class="note">serwowanie na prawdziwym Flasku</span></label>
+      <label class="test-row" data-id="test-7"><input type="checkbox"><code>python3 tools/test-zamowienie.py</code><span class="note">zamówienia: ceny, walidacja, maile</span></label>
+      <label class="test-row" data-id="test-8"><input type="checkbox"><code>python3 tools/test-sprzedawca.py</code><span class="note">dane sprzedawcy z panelu</span></label>
+      <label class="test-row" data-id="test-9"><input type="checkbox"><code>python3 tools/test-contact.py</code><span class="note">formularz kontaktowy i SMTP</span></label>
     </div>
-    <p class="lede" style="margin-top:16px;">Plus podgląd ręczny: wszystkie cztery motywy, layout na 390&nbsp;px i konsola bez błędów — nie ma tu innego dowodu poprawności.</p>
+    <p class="lede" style="margin-top:16px;">Plus podgląd ręczny: oba motywy (jasny i ciemny), layout na 390&nbsp;px i konsola bez błędów — nie ma tu innego dowodu poprawności.</p>
   </section>
 
   <footer>
-    <span class="sources">Źródła: <code style="font-family:ui-monospace,monospace">TODO.md</code>, <code style="font-family:ui-monospace,monospace">.ai/GUARDRAILS.md</code>, <code style="font-family:ui-monospace,monospace">audit/2026-09-02-homepage</code>, SPEC-001…006.</span>
+    <span class="sources">Źródła: <code style="font-family:ui-monospace,monospace">TODO.md</code>, <code style="font-family:ui-monospace,monospace">.ai/GUARDRAILS.md</code>, <code style="font-family:ui-monospace,monospace">audit/2026-09-02-homepage</code>, SPEC-001…012, TODO-sklep.md.</span>
     <span>Zaznaczenia zapisują się lokalnie w tej przeglądarce.</span>
   </footer>
 

@@ -38,6 +38,12 @@ Powiązane: `TODO.maybefuture.md` #7, #9, #38; `.ai/GUARDRAILS.md` → granica #
 
 ### 0.2 Nadal otwarte
 
+**Runda 3 (2026-12-03, `odpowiedzi-sklep-runda3.md`):** P1 tak, P2 → koszyk na wszystkich stronach (3a), sok OK, bez numeru konta tylko gotówka, regulamin i polityka opublikowane jako SZKIC, zamówienie testowe i termin startu — TODO.
+
+Wysłane do Właściciela jako **runda 3** w `pytania-sklep.html` (domyślny widok, 2026-12-03):
+P1–P2, stawka VAT i dane soku, numer konta, przegląd prawnika, zamówienie testowe i termin startu.
+Odpowiedzi wrócą jako `odpowiedzi-sklep-runda3.md`.
+
 - [x] **Płatność w etapie 1** — **gotówka przy odbiorze albo przelew przed odbiorem**, do wyboru
   klienta (Właściciel, 2026-12-03). Bez karty i bez płatności na stronie.
 - [ ] **Numer konta do przelewu** — Właściciel wpisuje go sam w panelu, sekcja „Dane sprzedawcy”
@@ -119,6 +125,19 @@ zadania → implementacja → weryfikacja → przegląd w przeglądarce.
   `test-produkty.js` o VAT per pozycja; `test-routing.py` o nowe strony i trasę.
 - [ ] **Weryfikacja**: `/verify-standards`, wszystkie `tools/test-*`, przegląd w przeglądarce
   w `classic` i `dark`, 390 px, konsola bez błędów.
+
+## 3a. Koszyk na wszystkich stronach (decyzja Właściciela, runda 3, 2026-12-03)
+
+Ikona i panel koszyka mają być widoczne i działać na każdej podstronie (`index.html`,
+`noclegi.html`, `odmiany-winogron.html`, `wina/*.html`, `regulamin.html`,
+`polityka-prywatnosci.html`), tak jak na `sklep.html`. Rozmiar **M** — plan z user stories
+przed kodem. Do rozstrzygnięcia w planie: wczytanie cennika na stronach bez listy produktów
+(`main.js` robi to dziś tylko przy `#lista-produktow`), kopia markupu panelu i formularza
+w 14 plikach vs. wstawianie go z JS, przycisk „Dodaj” w bloku `#oferta-odmiany` na `wina/*.html`.
+
+- [ ] Plan / aktualizacja SPEC-011 (P2) z user stories
+- [ ] Implementacja i testy
+- [ ] Przegląd w przeglądarce
 
 ## 4. Etap 2 — wino w sklepie (nadal odbiór osobisty)
 

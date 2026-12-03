@@ -24,6 +24,12 @@ Nie dotyczy: `404.html` (własny blok skrótów), `plan-startu.html` (strona wew
 | Odmiany winogron | `odmiany-winogron.html` |
 | Kontakt | `index.html#kontakt` |
 
+## Linki „Polityka Prywatności” i „Regulamin” w dolnym pasku stopki
+
+Od 2026-12-03 to `<a href>` (wcześniej martwe `<button>`) we wszystkich plikach ze stopką,
+także w `regulamin.html` i `polityka-prywatnosci.html`: `./polityka-prywatnosci.html`,
+`./regulamin.html` (w `wina/*.html` z prefiksem `../`). Nowa strona ze stopką = te same dwa linki.
+
 ## Reguły
 
 - Menu ma **dwie kopie w każdym pliku**: `hidden md:flex` (desktop) i `#mobile-menu`. Zmień obie.
