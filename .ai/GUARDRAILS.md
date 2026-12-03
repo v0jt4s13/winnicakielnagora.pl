@@ -53,6 +53,9 @@ Naruszenie = poprawa przed scaleniem.
    idą do osobnego zbioru `STRONY_ZA_HASLEM` — leżą w korzeniu repo, **nie** są
    w `PLIKI_PUBLICZNE` i są osiągalne wyłącznie jako `/tools/panel/<plik>` za tym samym
    hasłem (2026-12-02). Pilnują tego `tools/test-panel-auth.py` i `tools/test-routing.py`.
+10. **NEVER** przyjmuj ceny od klienta. Zamówienie (`/api/zamowienie`) niesie z przeglądarki
+   tylko `id` i `ilosc`; cenę, rabat, VAT i sumę `zamowienia.py` liczy z żywego `wina.json`
+   (SPEC-011). Pilnuje tego `tools/test-zamowienie.py`.
 
 ## Decision priorities
 
@@ -73,26 +76,27 @@ Gdy wartości są w konflikcie, rozstrzyga ta kolejność:
 2. `assets/css/custom.css` → **NIGDY** nie duplikuje klas z bundla Tailwinda; dopisuje tylko to,
    czego w bundlu nie ma.
 3. `wsgi.py` → poza panelem redakcyjnym nie dostaje logiki zapisu na dysk. Cienkie trasy
-   `/api/contact*` są dozwolone, ale walidacja i wysyłka mieszkają w `kontakt.py`; wiadomości
-   nie są zapisywane lokalnie. Panel jest jedynym miejscem zapisu na dysk.
+   `/api/contact*` i `/api/zamowienie*` są dozwolone, ale walidacja, ceny i wysyłka mieszkają
+   w `kontakt.py` / `zamowienia.py`; wiadomości i zamówienia nie są zapisywane lokalnie. Panel jest jedynym miejscem zapisu na dysk.
 4. `tools/` → skrypty uruchamiane ręcznie (optymalizacja zdjęć, testy, lokalny panel).
    **NIGDY** nie mogą być importowane przez `wsgi.py` — kod wspólny z produkcją mieszka
    w `cennik.py` w katalogu głównym. Z `tools/` serwer produkcyjny oddaje wyłącznie trzy pliki
    interfejsu panelu, i to za hasłem.
 5. `attached_assets/` i `assets/` → jedyne miejsca na grafiki; ścieżki zawsze względne.
-6. **Sklep działa w trybie „Cennik", zakupy online wyłączone** (SPEC-006 + decyzja Właściciela
-   z 2026-09-07). Dwie flagi w `assets/js/main.js`:
-   - `SKLEP_WLACZONY = true` → strona `sklep.html` („Nasze wina i ceny", w menu „Nasze wina") jest
-     widoczna (sekcja `#sklep`): `renderSklep()` + `initFilters()` budują listę win z cenami.
-   - `KOSZYK_WLACZONY = false` → `initCart()` się nie uruchamia, a `Produkty.renderProductCard`
-     dostaje `przyciskKoszyka: KOSZYK_WLACZONY`, więc karty są **bez przycisku „Dodaj"**.
-     `#cart-button`, `#cart-overlay`, `#cart-panel` w `index.html` zostają `hidden` (`sklep.html` ich nie ma).
+6. **Sklep: zamówienia z odbiorem osobistym** (SPEC-011, etap 1; wcześniej tryb „Cennik" —
+   SPEC-006). Sterują tym:
+   - `SKLEP_WLACZONY = true` (`assets/js/main.js`) → `sklep.html` („Nasze wina”) renderuje
+     cennik: `renderSklep()` + `initFilters()`.
+   - `KOSZYK_WLACZONY` (`main.js`) → `initCart()` + `initZamowienie()` i zdjęcie `hidden`
+     z `#cart-button`, `#cart-overlay`, `#cart-panel` na `sklep.html`. **Włączone 2026-12-03**
+     (decyzja: Wojtek) przed resztą checklisty startu — sprzedaż faktycznie rusza dopiero,
+     gdy w panelu pozycja dostanie `sprzedaz_online`.
+   - `sprzedaz_online: true` na pozycji w `data/wina.json` (panel) → tylko taka karta dostaje
+     „Dodaj” i cenę netto. Pozostałe pozycje wyglądają jak w cenniku.
 
-   Kod koszyka (`initCart`, `renderCart`, `openCart`/`closeCart`, `cart`), `data/wina.json`
-   i cała reszta **zostają nietknięte** — sprzedaż ma wrócić w całości. **NIGDY** nie usuwaj
-   tego kodu ani nie „porządkuj" go bez wyraźnej decyzji Właściciela. Pełny powrót sprzedaży
-   = `KOSZYK_WLACZONY = true` + zdjęcie `hidden` z trzech elementów koszyka (patrz
-   `TODO.maybefuture.md` #38).
+   Koszyk na `index.html` zostaje ukryty (markup nietknięty). **NIGDY** nie usuwaj kodu koszyka
+   ani nie „porządkuj" go bez decyzji Właściciela. Kurier i płatności online to etap 3
+   (`TODO-sklep.md`).
 
 ## Consistency rules
 
@@ -113,9 +117,10 @@ Gdy wartości są w konflikcie, rozstrzyga ta kolejność:
 
 ## Allowed exceptions
 
-1. **`alert()` w `initCart`** - świadoma zaślepka demo. Formularz kontaktowy używa komunikatów
-   inline i prawdziwego endpointu; nie rozszerzamy wzorca na nowy kod.
-2. **Koszyk w pamięci (`Map`), znikający po odświeżeniu** — świadomy stan demo, nie błąd.
+1. ~~`alert()` w `initCart`~~ — usunięte w SPEC-011 (2026-12-03); koszyk i kontakt używają
+   komunikatów inline. Nie wprowadzaj `alert()`/`confirm()` w nowym kodzie.
+2. **Koszyk w `localStorage`** (`winnica-koszyk`, same `id` + ilość; SPEC-011, P1) — wyłącznik
+   `KOSZYK_TRWALY` w `main.js`. Ceny zawsze świeże z cennika, nigdy z zapisu.
 3. **Panel redakcyjny zapisuje pliki** — lokalnie bez logowania (nasłuch tylko na `127.0.0.1`),
    na produkcji za HTTP Basic Auth. To jedyne miejsce w projekcie, które cokolwiek zapisuje
    na dysk, i jedyny powód, dla którego produkcyjny serwer nie jest tylko-do-odczytu.
@@ -219,8 +224,12 @@ Zmiana jest gotowa dopiero, gdy:
   biblioteki UI — to nadal wymaga decyzji Właściciela.
 - **Status**: zatwierdzone przez Właściciela 2026-09-02.
 
-### Koszyk jako zaślepka
+### Koszyk: zamówienie e-mailem, bez płatności online (SPEC-011, 2026-12-03)
 
-- **Wybór**: koszyk w pamięci, a płatność kończy się `alert()`.
-- **Dlaczego**: sprzedaż online nadal nie ma backendu ani płatności.
-- **Konsekwencja**: koszyk i płatności pozostają poza zakresem formularza kontaktowego.
+- **Wybór**: koszyk kończy się formularzem zamówienia z odbiorem osobistym; zamówienie to dwa
+  maile (winnica + klient) przez SMTP formularza kontaktowego. Płatność: gotówka przy odbiorze
+  albo przelew przed odbiorem.
+- **Dlaczego**: Właściciel odłożył kuriera i operatora płatności na ostatnią fazę; etap 1 nie
+  dokłada zależności ani zapisu na dysk.
+- **Konsekwencja**: zamówienie żyje tylko w poczcie (utrata maila = utrata zamówienia);
+  zapis zamówień i płatności online — etap 3, `TODO-sklep.md`.

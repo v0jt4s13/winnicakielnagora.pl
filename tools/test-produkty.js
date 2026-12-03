@@ -9,6 +9,30 @@ const sprawdz = (opis, warunek) => {
   if (!warunek) bledy++;
 };
 
+// SPEC-011: stawka VAT per pozycja i podsumowanie koszyka. Te same przypadki sprawdza
+// tools/test-zamowienie.py po stronie serwera (sekcja "parytet") — zmieniaj je razem.
+const PRZYPADKI_KOSZYKA = [
+  { opis: "6 x 15,00 przy 5%", pozycje: [{ cena: 15, ilosc: 6, stawka: 0.05 }], suma: 90, vat: 4.29 },
+  { opis: "12 x 15,00 przy 5%", pozycje: [{ cena: 15, ilosc: 12, stawka: 0.05 }], suma: 180, vat: 8.57 },
+  { opis: "dwie stawki", pozycje: [{ cena: 15, ilosc: 2, stawka: 0.05 }, { cena: 47.2, ilosc: 1, stawka: 0.23 }],
+    suma: 77.2, vat: 1.43 + 8.83 },
+  { opis: "dwie pozycje, ta sama stawka", pozycje: [{ cena: 28.33, ilosc: 3, stawka: 0.23 }, { cena: 36, ilosc: 1, stawka: 0.23 }],
+    suma: 120.99, vat: 22.62 },
+];
+for (const p of PRZYPADKI_KOSZYKA) {
+  const w = Produkty.podsumujKoszyk(p.pozycje);
+  sprawdz(`koszyk ${p.opis}: suma ${p.suma}`, w.suma === p.suma);
+  sprawdz(`koszyk ${p.opis}: vat ${Produkty.zaokraglij(p.vat)}`, w.vat === Produkty.zaokraglij(p.vat));
+}
+sprawdz("stawkaPozycji: wlasna stawka", Produkty.stawkaPozycji({ stawka_vat: 0.05 }, 0.23) === 0.05);
+sprawdz("stawkaPozycji: zerowa stawka nie wpada w domyslna", Produkty.stawkaPozycji({ stawka_vat: 0 }, 0.23) === 0);
+sprawdz("stawkaPozycji: brak = globalna", Produkty.stawkaPozycji({}, 0.23) === 0.23);
+sprawdz("netto ze stawki pozycji",
+  Math.abs(Produkty.policzCeny({ cena_brutto: 15, rabat_procent: 0, stawka_vat: 0.05 }, 0.23).netto - 15 / 1.05) < 1e-9);
+sprawdz("karta: netto ze stawki pozycji (14.29 zl)",
+  Produkty.renderProductCard({ id: "s", nazwa: "Sok", kategoria: "Soki", pojemnosc_ml: 750, cena_brutto: 15,
+    rabat_procent: 0, stawka_vat: 0.05, dostepne: true, opis: "x", zdjecie: "z" }, 0.23).includes("netto:</span> 14.29 zł"));
+
 // promocja: cena_brutto 65.00 (regularna) przy rabacie 10% => do zaplaty 58.50, netto 47.56
 const promo = { id: "monarch-2023", nazwa: "Monarch", odmiany_slug: ["monarch"], kategoria: "Czerwone",
   rocznik: 2023, alkohol: 12.5, pojemnosc_ml: 750, cena_brutto: 65, rabat_procent: 10,

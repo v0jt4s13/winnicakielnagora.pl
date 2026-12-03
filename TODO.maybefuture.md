@@ -8,20 +8,17 @@ Ostatnia aktualizacja: **2026-09-07**.
 
 ## Sklep i koszyk
 
-### 7. Koszyk i płatności są zaślepkami
+### 7. Płatności online i wysyłka — etap 3
 
-- Koszyk to `Map` w pamięci — znika po odświeżeniu strony.
-- Formularz kontaktowy ma osobny backend SMTP i nie jest już częścią tego zadania.
-- **Pytanie**: czy i kiedy dokładamy trwały koszyk oraz płatności? To zadanie rozmiaru **L**
-  i wymaga osobnej decyzji Właściciela.
-- **Uwaga dla agentów**: przycisk płatności kończy się `alert()`, który zawiesza automatyzację
-  przeglądarki - nie klikaj go przez Chrome MCP.
+Stan od 2026-12-03 (SPEC-011): koszyk kończy się **zamówieniem e-mailem z odbiorem osobistym**
+(gotówka przy odbiorze / przelew przed odbiorem), bez `alert()`, koszyk zapamiętany w
+`localStorage`. Operator płatności, kurier, zapis zamówień i stany magazynowe to **etap 3**
+— plan w `TODO-sklep.md` (sekcja „Etap 3”).
 
-### 9 (reszta). Dane do faktury
+### 9 (reszta). Dane do faktury — ZAMKNIĘTE 2026-12-03
 
-Adres, telefon i e-mail są na stronie; mapa i `Organization` w JSON-LD zrobione
-(`TODONE.md` #9). Zostaje tylko: **NIP i dane do faktury** — potrzebne dopiero, jeśli
-rusza sprzedaż.
+NIP i nazwa sprzedawcy od Właściciela (`odpowiedzi-sklep-etap0.md`) są w `zamowienia.py`
+(`SPRZEDAWCA_*`) i w szkicu regulaminu. Formę prawną uzupełni prawnik.
 
 ### 34. Cennik z produkcji nie wraca do repozytorium — niski priorytet
 
@@ -40,35 +37,13 @@ produkcyjnego cennika jest `wina.json.bak` obok oryginału, więc skasowanie kat
 zabiera i cennik, i kopię. Zadanie w `production_tasks.json` kopiujące plik raz na dobę
 rozwiązałoby sprawę.
 
-### 38. Zakupy online wyłączone — jak przywrócić pełną sprzedaż
+### 38. Włączenie sprzedaży — procedura po SPEC-011
 
-**Stan od 2026-09-07 (decyzja Właściciela):** sekcja win wróciła jako „Cennik" — katalog
-z cenami jest widoczny, ale **bez zakupów online**. Sterują tym dwie flagi w
-`assets/js/main.js`:
-
-- `SKLEP_WLACZONY = true` — sekcja `#sklep` widoczna, `renderSklep()` + `initFilters()`.
-- `KOSZYK_WLACZONY = false` — `initCart()` się nie uruchamia, karty bez przycisku „Dodaj"
-  (`Produkty.renderProductCard` dostaje `przyciskKoszyka: KOSZYK_WLACZONY`).
-
-Nadal wyłączone / ukryte:
-
-- `hidden` na `#cart-button`, `#cart-overlay`, `#cart-panel` w `index.html`,
-- nagłówki `wina/*.html` bez linku do cennika (celowo odchudzone, patrz SPEC-006),
-- blok `#oferta-odmiany` na podstronach odmian kieruje do `#kontakt` (pokazuje cenę
-  + „Napisz do nas").
-
-**Pełny powrót sprzedaży online:**
-
-1. `KOSZYK_WLACZONY = true` w `assets/js/main.js` — przycisk „Dodaj" wraca sam,
-   `initCart()` się uruchamia.
-2. Zdjąć `hidden` z `#cart-button`, `#cart-overlay`, `#cart-panel` w `index.html`.
-3. (Opcjonalnie) przemyśleć nazwę „Cennik" w menu i nagłówek „Nasze wina i ceny" —
-   wtedy pasowałoby raczej „Sklep".
-4. Backend płatności/wysyłki to osobne zadanie **L** (pozycja #7 wyżej).
-
-Kod koszyka (`initCart`, `renderCart`, `openCart`/`closeCart`, `cart`) i `data/wina.json`
-**zostają nietknięte**. **Nie usuwać ani nie „porządkować" tego kodu bez decyzji Właściciela** —
-patrz `.ai/GUARDRAILS.md` → „Architectural boundaries" #6.
+Nieaktualna instrukcja „zdejmij `hidden` w `index.html`” zastąpiona 2026-12-03. Koszyk i
+formularz zamówienia są na `sklep.html`; włączenie to checklista startu w SPEC-011 (sekcja 8):
+regulamin i polityka po przeglądzie prawnika, `ZAMOWIENIA_NUMER_KONTA`, zamówienie testowe,
+`sprzedaz_online` na pozycjach w panelu, `KOSZYK_WLACZONY = true`. Opis flag:
+`.ai/GUARDRAILS.md` → „Architectural boundaries” #6.
 
 ## Zawieszone / czeka na decyzję infrastrukturalną
 
@@ -78,3 +53,6 @@ patrz `.ai/GUARDRAILS.md` → „Architectural boundaries" #6.
 - **Stan**: kod preferuje `dist/public`, ale wdrożenie nie ma kroku budowania, więc na produkcji
   serwowany jest katalog repo. Gałąź `dist/public` jest martwa.
 - **Pytanie**: dodajemy build, czy usuwamy tę gałąź z `wsgi.py`?
+- **Sprawdzone 2026-12-02**: bez zmian — `wsgi.py:19-20` nadal wybiera `dist/public`,
+  katalogu `dist/` nie ma. Rekomendacja: usunąć gałąź — przypadkowo utworzony `dist/`
+  po cichu przełączyłby katalog serwowany (`STATIC_ROOT`) i wyłączył resztę strony.

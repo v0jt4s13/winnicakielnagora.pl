@@ -55,7 +55,10 @@ PRAWA_PLIKU = 0o640
 
 POLA_WYMAGANE = ("id", "nazwa", "kategoria", "pojemnosc_ml",
                  "cena_brutto", "rabat_procent", "dostepne", "opis", "zdjecie")
-POLA_OPCJONALNE = ("rocznik", "alkohol", "zdjecie_sklep", "rodzaj", "odmiany_slug")
+POLA_OPCJONALNE = ("rocznik", "alkohol", "zdjecie_sklep", "rodzaj", "odmiany_slug",
+                   # SPEC-011: stawka VAT zawarta w cenie tej pozycji (brak = stawka pliku)
+                   # i dopuszczenie do zamowien online (brak = false).
+                   "stawka_vat", "sprzedaz_online")
 # Wartosc startowa dla plikow sprzed wprowadzenia edytowalnej listy "rodzaje" — patrz
 # `wczytaj()`. Od tej chwili zrodlem prawdy jest pole w danych, tak jak dla "kategorie".
 RODZAJE_WIN = ("musujące", "wytrawne", "półsłodkie")
@@ -207,6 +210,16 @@ def waliduj(dane) -> list[dict]:
 
         if not isinstance(wino.get("dostepne"), bool):
             bledy.append(_blad(i, "dostepne", "Pole musi być prawdą albo fałszem"))
+
+        if "stawka_vat" in wino:
+            stawka_pozycji = wino["stawka_vat"]
+            if (not isinstance(stawka_pozycji, (int, float)) or isinstance(stawka_pozycji, bool)
+                    or not 0 <= stawka_pozycji < 1
+                    or round(float(stawka_pozycji), 4) != float(stawka_pozycji)):
+                bledy.append(_blad(i, "stawka_vat",
+                                   "Stawka VAT musi być ułamkiem od 0 do 1, np. 0.05"))
+        if "sprzedaz_online" in wino and not isinstance(wino["sprzedaz_online"], bool):
+            bledy.append(_blad(i, "sprzedaz_online", "Sprzedaż online: tak/nie"))
 
     return bledy
 

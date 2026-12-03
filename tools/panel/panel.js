@@ -236,6 +236,13 @@ function renderFormularz() {
   });
   f.elements.zdjecie_sklep.value = wino.zdjecie_sklep || "";
   f.elements.dostepne.checked = wino.dostepne !== false;
+  // SPEC-011: w JSON-ie stawka to ułamek (0.05), w formularzu procent (5).
+  const domyslna = Math.round(Number(cennik.stawka_vat ?? 0) * 10000) / 100;
+  f.elements.stawka_vat.placeholder = `${domyslna} (domyślna)`;
+  qs("#stawka-domyslna").textContent = String(domyslna);
+  f.elements.stawka_vat.value = wino.stawka_vat === undefined || wino.stawka_vat === null
+    ? "" : String(Math.round(Number(wino.stawka_vat) * 10000) / 100);
+  f.elements.sprzedaz_online.checked = wino.sprzedaz_online === true;
 
   renderPodglad();
 }
@@ -287,6 +294,12 @@ function zbierzFormularz() {
   if (zdjecieSklep) wino.zdjecie_sklep = zdjecieSklep;
   else delete wino.zdjecie_sklep;
   wino.dostepne = f.elements.dostepne.checked;
+  // Puste pole stawki / odznaczona sprzedaż = brak klucza (stawka cennika / brak sprzedaży).
+  const stawka = f.elements.stawka_vat.value.trim();
+  if (stawka === "") delete wino.stawka_vat;
+  else wino.stawka_vat = Math.round(Number(stawka) * 100) / 10000;
+  if (f.elements.sprzedaz_online.checked) wino.sprzedaz_online = true;
+  else delete wino.sprzedaz_online;
 }
 
 // --- walidacja w przeglądarce (serwer i tak sprawdza jeszcze raz) ---------
@@ -310,6 +323,8 @@ function bledyPozycji(wino, indeks) {
   if (!(wino.rabat_procent >= 0 && wino.rabat_procent <= 99))
     dodaj("rabat_procent", "Rabat od 0 do 99");
   if (!(wino.pojemnosc_ml > 0)) dodaj("pojemnosc_ml", "Podaj pojemność");
+  if ("stawka_vat" in wino && !(wino.stawka_vat >= 0 && wino.stawka_vat < 1))
+    dodaj("stawka_vat", "Stawka VAT od 0 do 99,99%");
   return bledy;
 }
 

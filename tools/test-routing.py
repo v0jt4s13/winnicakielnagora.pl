@@ -142,6 +142,10 @@ PRZYPADKI = [
     ("sklep.html",                    "sklep.html",                  200),
     ("noclegi.html",                  "noclegi.html",                200),
     ("odmiany-winogron.html",         "odmiany-winogron.html",       200),
+    # SPEC-011: szkice regulaminu i polityki niedostepne do startu (sekcja 8)
+    ("regulamin.html",                "404.html",                    404),
+    ("polityka-prywatnosci.html",     "404.html",                    404),
+    ("zamowienia.py",                 "404.html",                    404),
 ]
 
 
@@ -359,6 +363,75 @@ def sprawdz_uploads_dowiazanie() -> int:
     return bledy
 
 
+def sprawdz_zamowienie() -> int:
+    """Trasy zamowien (SPEC-011): handler tylko mapuje wyjatki zamowienia.py na kody."""
+    bledy = 0
+
+    def sprawdz(opis, warunek):
+        nonlocal bledy
+        print(f"{'OK  ' if warunek else 'BLAD'}  {opis}")
+        if not warunek:
+            bledy += 1
+
+    zadanie = wsgi.request
+    zadanie.content_length = None
+    zadanie.headers = {"X-Forwarded-For": "203.0.113.7, 198.51.100.2"}
+    zadanie.remote_addr = "127.0.0.1"
+    zadanie.host_url = "https://example.invalid/"
+    zadanie.get_json = lambda silent=False: {"pozycje": []}
+
+    odp = wsgi.zamowienie_opcje()
+    sprawdz("opcje: JSON z kluczem przelew", "przelew" in json.loads(odp.tresc))
+
+    oryginalne = wsgi.zamowienia.zloz
+    przekazane = {}
+
+    def atrapa_ok(dane, ip, adres):
+        przekazane.update(ip=ip, adres=adres)
+        return {"ok": True, "numer": "WKG-000000-0000"}
+
+    try:
+        wsgi.zamowienia.zloz = atrapa_ok
+        odp = wsgi.zamowienie()
+        sprawdz("sukces: 200", odp.kod == 200)
+        sprawdz("IP z ostatniego X-Forwarded-For za loopbackiem", przekazane["ip"] == "198.51.100.2")
+        sprawdz("adres strony z hosta i przedrostka", przekazane["adres"] == "https://example.invalid/")
+
+        for wyjatek, kod, opis in (
+            (wsgi.kontakt.NiepoprawneWyzwanie("x"), 400, "wyzwanie"),
+            (wsgi.kontakt.SpamRequest("x"), 400, "spam"),
+            (wsgi.zamowienia.NiepoprawneZamowienie("x", "klient.email"), 400, "walidacja"),
+            (wsgi.zamowienia.PrzekroczonyLimit("x"), 429, "limit"),
+            (wsgi.zamowienia.PrzelewNiedostepny("x"), 503, "przelew bez konta"),
+            (wsgi.kontakt.BrakKonfiguracji("x"), 503, "brak SMTP"),
+            (wsgi.kontakt.BladWysylki("x"), 503, "blad wysylki"),
+        ):
+            def rzuc(*_, w=wyjatek):
+                raise w
+            wsgi.zamowienia.zloz = rzuc
+            odp = wsgi.zamowienie()
+            tresc = json.loads(odp.tresc)
+            sprawdz(f"{opis}: {kod}", odp.kod == kod and tresc["ok"] is False)
+            if opis == "wyzwanie":
+                sprawdz("wyzwanie: kod challenge", tresc.get("kod") == "challenge")
+            if opis == "walidacja":
+                sprawdz("walidacja: pole w odpowiedzi", tresc.get("pole") == "klient.email")
+
+        zadanie.get_json = lambda silent=False: None
+        sprawdz("nieczytelne cialo: 400", wsgi.zamowienie().kod == 400)
+        zadanie.content_length = 10 ** 6
+        sprawdz("za duze cialo: 413", wsgi.zamowienie().kod == 413)
+    finally:
+        wsgi.zamowienia.zloz = oryginalne
+        zadanie.content_length = None
+        zadanie.get_json = lambda silent=False: None
+
+    zrodlo = (PROJEKT / "wsgi.py").read_text(encoding="utf-8")
+    sprawdz("wsgi.py nie liczy cen zamowienia (GUARDRAILS #3)",
+            "cena_brutto" not in zrodlo and "rabat_procent" not in zrodlo)
+    return bledy
+
+
 def main() -> int:
     bledy = 0
     for sciezka, oczekiwany_plik, oczekiwany_kod in PRZYPADKI:
@@ -391,6 +464,7 @@ def main() -> int:
     bledy += sprawdz_slowo()
     bledy += sprawdz_wydarzenia()
     bledy += sprawdz_uploads_dowiazanie()
+    bledy += sprawdz_zamowienie()
 
     print("\nWSZYSTKIE TESTY PRZESZLY" if bledy == 0 else f"\n{bledy} TESTOW NIE PRZESZLO")
     return 0 if bledy == 0 else 1

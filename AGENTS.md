@@ -233,12 +233,15 @@ Order: `spec ready → TaskCreate (all steps) → TaskUpdate (dependencies) → 
 
 ```
 index.html                # strona główna: o-nas, wydarzenia, noclegi, kontakt (+ zakomentowana zaślepka #promocje)
-sklep.html                # „Nasze wina”: cennik z data/wina.json (renderSklep), bez koszyka
+sklep.html                # „Nasze wina”: cennik z data/wina.json (renderSklep) + koszyk i formularz zamówienia (SPEC-011)
 noclegi.html              # sekcja Noclegi na osobnej stronie — menu linkuje TYMCZASOWO do index.html#noclegi
 odmiany-winogron.html     # „Odmiany winogron”: karty odmian, linki do wina/*.html
 404.html                  # projektowa strona błędu; <base> podmienia wsgi.py wg przedrostka wdrożenia
 wsgi.py                   # Flask: statyki, API cennika/wydarzen/kontaktu, panel, kadr hero
-kontakt.py               # walidacja wyzwania i wysylka formularza przez SMTP
+kontakt.py               # walidacja wyzwania i wysylka formularza przez SMTP (wyslij_wiadomosc)
+zamowienia.py             # zamowienia z odbiorem osobistym: walidacja, ceny z cennika, maile (SPEC-011)
+regulamin.html            # SZKIC regulaminu (noindex, 404 publicznie do startu — SPEC-011 sekcja 8)
+polityka-prywatnosci.html # SZKIC polityki prywatnosci (jw.)
 cennik.py                 # dane cennika — odczyt, walidacja, zapis atomowy (CENNIK_SCIEZKA)
 wydarzenia.py             # dane wydarzeń — jw. + filtr widoczności (WYDARZENIA_SCIEZKA)
 data/                     # wersje STARTOWE wina.json i wydarzenia.json; żywe pliki leżą poza repo
@@ -387,8 +390,8 @@ builda, zanim zgłosisz zmianę jako gotową:
 5. Konsola przeglądarki bez błędów
 6. W odpowiedzi napisz, co konkretnie sprawdziłeś i czego sprawdzić się nie dało
 
-**Nie klikaj „Przejdź do płatności" ani „Wyślij" w automatyzacji przeglądarki** — oba wołają
-`alert()`, który zawiesza sesję Chrome MCP (patrz Gotchas).
+**Nie wysyłaj formularzy (kontakt, zamówienie) w automatyzacji przeglądarki bez zgody** —
+z ustawionym SMTP poszedłby prawdziwy e-mail. `alert()` zniknął z koszyka (SPEC-011).
 
 ### Standards Injection Protocol (M/L tasks)
 
@@ -507,10 +510,11 @@ można by opisać osobno. Scenariusz jest więc jedynym miejscem, gdzie widać, 
 - **Menu i stopka są skopiowane do każdej strony `.html`** (`index.html`, `sklep.html`, `noclegi.html`, `odmiany-winogron.html`, `wina/*.html`) —
   nie ma szablonu. Zmiana w menu lub stopce musi trafić do wszystkich plików naraz.
   Lista, tabela celów i polecenie kontrolne: `.ai/standards/content/menu-i-stopka.md`.
-- **`alert()` blokuje automatyzację przeglądarki.** „Przejdź do płatności" (`initCart`)
-  nadal woła `alert()` - formularz kontaktowy używa komunikatów inline.
-- **Koszyk nie jest trwały** — `Map` w pamięci, znika po odświeżeniu strony. To świadomy stan
-  demo; nie „naprawiaj" go bez ustalenia z Właścicielem.
+- **Koszyk = zamówienie e-mailem z odbiorem osobistym** (SPEC-011). Zapamiętany w
+  `localStorage["winnica-koszyk"]` (same `id` + ilość). Cena w zamówieniu zawsze liczona przez
+  serwer z cennika — nie ufaj `data-price`. Zamówienie nie jest zapisywane na dysku.
+- **Koszyk widać tylko przy `KOSZYK_WLACZONY` i tylko na pozycjach z `sprzedaz_online`.** Podgląd
+  lokalny przed startem: SPEC-011, sekcja 6 („Podgląd lokalny”).
 - **Formularz kontaktowy wysyła dane przez `/api/contact`** - SMTP i sekret wyzwania są
   wyłącznie w zmiennych środowiskowych; wiadomości nie są zapisywane lokalnie.
 - **`wsgi.py` zwraca `index.html` dla każdej nieznanej ścieżki** — status 200, nigdy 404.
@@ -537,15 +541,15 @@ treści i numery natychmiast kłamią. Zawsze kotwica: `id`, nazwa klasy, nazwa 
 | What | Where |
 |------|-------|
 | Serwowanie plików | `wsgi.py` — catch-all `serve()` z białą listą `PLIKI_PUBLICZNE` / `KATALOGI_PUBLICZNE`; nieznany adres to **404**, nie strona główna |
-| Endpointy | `wsgi.py` — `/zdrowie`, `/data/wina.json`, `/data/wydarzenia.json` (tylko wpisy aktywne dziś), `/api/contact`, `/api/contact/challenge`, `/tools/panel/api/<akcja>` za hasłem |
+| Endpointy | `wsgi.py` — `/zdrowie`, `/data/wina.json`, `/data/wydarzenia.json` (tylko wpisy aktywne dziś), `/api/contact`, `/api/contact/challenge`, `/api/zamowienie`, `/api/zamowienie/opcje`, `/tools/panel/api/<akcja>` za hasłem |
 | Sekcje strony | `grep -n '<section id=' index.html` — dziś na `index.html`: `o-nas`, `wydarzenia`, `noclegi`, `kontakt` (`promocje` zakomentowana). Osobne strony: `sklep.html`, `noclegi.html`, `odmiany-winogron.html` — każda z własną kopią menu, stopki i bramki wieku (patrz `.ai/standards/content/menu-i-stopka.md`) |
 | Dane produktów (zamiast bazy) | `data/wina.json` — jedyne źródło asortymentu i cen; żadna strona nie zawiera kart na sztywno, renderuje je `renderSklep()` w `main.js` na `sklep.html`. Reguły: `.ai/standards/content/wina-json.md` |
 | Wydarzenia | `data/wydarzenia.json` + `wydarzenia.py` (walidacja, `aktywne()`); render `initWydarzenia()` w `main.js`, kontener `#lista-wydarzen` w sekcji `#wydarzenia` |
 | Panel redakcyjny | `tools/panel/` — lokalnie `serwer.py` na `127.0.0.1` bez hasła, na produkcji `wsgi.py` za Basic Auth (`PANEL_UZYTKOWNIK`, `PANEL_HASLO_HASH`) |
-| Testy | `tools/test-*.py` — routing, wydarzenia, ścieżka cennika, uwierzytelnianie panelu, serwowanie na prawdziwym Flasku |
+| Testy | `tools/test-*.py` — routing, wydarzenia, ścieżka cennika, uwierzytelnianie panelu, serwowanie na prawdziwym Flasku, zamówienia (`test-zamowienie.py`); `node tools/test-produkty.js` — ceny i VAT |
 | Noclegi | `index.html` `#noclegi`: karuzela `#pokoje-karuzela` (SPEC-010, `initPokojeKaruzela()`), potem `.pokoje-oferta` — karty pokoju, „Kuchnia i jadalnia", „Dla wszystkich gości", „W okolicy" i formularz Booking. Style: `.pokoje-*` / `.pokoj-*` w `custom.css`. Wartości w prezentacji pokoi są przykładowe — patrz `TODO.md` #37 |
 | Ikony | `<symbol id="icon-…">` w ukrytym `<svg>` na początku `<body>`, użycie `<use href="#icon-…">` — `grep -n '<symbol' index.html` |
-| Koszyk | `assets/js/main.js` — stan w `const cart = new Map()`, render w `renderCart`, zdarzenia w `initCart` (`grep -n 'function initCart' assets/js/main.js`) |
+| Koszyk i zamówienie | `assets/js/main.js` — `cart` (Map id→ilość), `renderCart`, `initCart`, `initZamowienie`; markup na `sklep.html` (`#cart-panel`, `#zamowienie`); serwer `zamowienia.py`; spec SPEC-011 |
 | Motywy | `assets/js/main.js` — obiekt `themeStyles` na górze pliku + `setTheme` / `initStyleSwitcher` |
 | Filtry sklepu | `assets/js/main.js` — `function initFilters` (kategoria, zakres cen 0–100, „tylko promocje") |
 | Style własne | `assets/css/custom.css` — `grep -n '^\.' assets/css/custom.css`; bundle `assets/css/style.css` tylko do odczytu |

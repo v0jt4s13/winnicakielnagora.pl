@@ -75,7 +75,13 @@ const themeStyles = {
   }
 };
 
+// Koszyk: id → { id, quantity }. Nazwa, cena i zdjęcie zawsze z cennika (SPEC-011) —
+// cena z karty w DOM nie jest źródłem prawdy, serwer i tak przelicza zamówienie.
 const cart = new Map();
+// P1 w SPEC-011: koszyk zapamiętany w przeglądarce (same id + ilość). `false` = tylko pamięć.
+const KOSZYK_TRWALY = true;
+const KLUCZ_KOSZYKA = "winnica-koszyk";
+const MAX_ILOSC = 99;
 
 // Cennik z data/wina.json — jedyne źródło asortymentu i cen.
 // Patrz .ai/standards/content/wina-json.md
@@ -85,12 +91,13 @@ const STAWKA_VAT_DOMYSLNA = 0.23;
 // Sekcja win działa w dwóch etapach (decyzja Właściciela 2026-09-07, TODO.maybefuture.md #38):
 //  - SKLEP_WLACZONY  → wczytanie cennika, renderKategorie, renderSklep, initFilters.
 //                      Dziś `true`: sekcja #sklep to widoczny „Cennik" — lista win z cenami.
-//  - KOSZYK_WLACZONY → initCart() oraz przycisk „Dodaj" na karcie (Produkty.przyciskKoszyka).
-//                      Dziś `false`: brak zakupów online.
-// Pełny powrót sprzedaży = KOSZYK_WLACZONY = true + zdjęcie `hidden` z #cart-button,
-// #cart-overlay, #cart-panel w index.html. Kod koszyka zostaje nietknięty (GUARDRAILS #6).
+//  - KOSZYK_WLACZONY → initCart() + initZamowienie() na sklep.html (SPEC-011).
+//                      Włączone 2026-12-03. „Dodaj” dostają jednak TYLKO pozycje z
+//                      `sprzedaz_online: true` w cenniku (panel) — bez tego sklep wygląda
+//                      jak cennik, a widać tylko pusty koszyk w nagłówku.
+// Procedura startu sprzedaży: SPEC-011, sekcja 8; flagi: GUARDRAILS → granica #6.
 const SKLEP_WLACZONY = true;
-const KOSZYK_WLACZONY = false;
+const KOSZYK_WLACZONY = true;
 
 // Korzen witryny liczony z adresu tego skryptu (assets/js/main.js). Dzieki temu
 // te same pliki dzialaja na stronie glownej i w podkatalogu wina/, a takze gdyby
@@ -634,24 +641,99 @@ function initFilters() {
   applyFilters();
 }
 
+/** Czy pozycję można zamówić przez stronę (SPEC-011: flaga koszyka + `sprzedaz_online`). */
+function sprzedawana(wino) {
+  return KOSZYK_WLACZONY && Boolean(wino) && wino.dostepne !== false && wino.sprzedaz_online === true;
+}
+
+function winoWgId(id) {
+  return (cennik?.wina || []).find((wino) => wino.id === id) || null;
+}
+
+/** Pozycje koszyka z danymi z cennika; pomija te, których nie da się już zamówić. */
+function pozycjeKoszyka() {
+  return Array.from(cart.values())
+    .map(({ id, quantity }) => {
+      const wino = winoWgId(id);
+      if (!sprzedawana(wino)) return null;
+      return {
+        id,
+        quantity,
+        wino,
+        cena: Produkty.policzCeny(wino, stawkaVat()).brutto,
+        stawka: Produkty.stawkaPozycji(wino, stawkaVat()),
+        zdjecie: Produkty.sciezkaZdjecia(wino, `${KORZEN}attached_assets/photos/`),
+      };
+    })
+    .filter(Boolean);
+}
+
+function zapiszKoszyk() {
+  if (!KOSZYK_TRWALY) return;
+  try {
+    if (cart.size === 0) {
+      localStorage.removeItem(KLUCZ_KOSZYKA);
+      return;
+    }
+    const pozycje = {};
+    cart.forEach(({ id, quantity }) => { pozycje[id] = quantity; });
+    localStorage.setItem(KLUCZ_KOSZYKA, JSON.stringify({ v: 1, pozycje }));
+  } catch (_) {
+    // Brak dostępu do localStorage (tryb prywatny) — koszyk działa dalej w pamięci.
+  }
+}
+
+/** Przywraca koszyk; zwraca nazwy pozycji, które wypadły (niedostępne lub spoza sprzedaży). */
+function wczytajKoszyk() {
+  if (!KOSZYK_TRWALY) return [];
+  let zapis = null;
+  try {
+    zapis = JSON.parse(localStorage.getItem(KLUCZ_KOSZYKA) || "null");
+  } catch (_) {
+    zapis = null;
+  }
+  if (!zapis) return [];
+  if (zapis.v !== 1 || typeof zapis.pozycje !== "object" || zapis.pozycje === null) {
+    try { localStorage.removeItem(KLUCZ_KOSZYKA); } catch (_) { /* jw. */ }
+    return [];
+  }
+  const usuniete = [];
+  Object.entries(zapis.pozycje).forEach(([id, ilosc]) => {
+    if (!Number.isInteger(ilosc) || ilosc < 1) return;
+    const wino = winoWgId(id);
+    if (!sprzedawana(wino)) {
+      usuniete.push(wino?.nazwa || id);
+      return;
+    }
+    cart.set(id, { id, quantity: Math.min(ilosc, MAX_ILOSC) });
+  });
+  zapiszKoszyk();
+  return usuniete;
+}
+
+function komunikatKoszyka(nazwy) {
+  const el = qs("#cart-komunikat");
+  if (!el) return;
+  el.textContent = nazwy.length
+    ? `Niektóre produkty nie są już dostępne i zostały usunięte z koszyka: ${nazwy.join(", ")}.`
+    : "";
+  el.hidden = nazwy.length === 0;
+}
+
 function renderCart() {
-  const overlay = qs("#cart-overlay");
   const itemsWrap = qs("#cart-items");
   const emptyState = qs("#cart-empty");
   const summary = qs("#cart-summary");
   const countLabel = qs("#cart-count");
   const itemsCount = qs("#cart-items-count");
-  const subtotalEl = qs("#cart-subtotal");
   const taxEl = qs("#cart-tax");
   const totalEl = qs("#cart-total");
 
-  const items = Array.from(cart.values());
+  const items = pozycjeKoszyka();
   const totalItems = items.reduce((sum, item) => sum + item.quantity, 0);
-  const subtotal = items.reduce((sum, item) => sum + item.price * item.quantity, 0);
-  const net = subtotal / (1 + stawkaVat());
-  const tax = subtotal - net;
-  const taxLabel = qs("#cart-tax-label");
-  if (taxLabel) taxLabel.textContent = `VAT (${Math.round(stawkaVat() * 100)}%):`;
+  const { suma, vat } = Produkty.podsumujKoszyk(
+    items.map((item) => ({ cena: item.cena, ilosc: item.quantity, stawka: item.stawka }))
+  );
 
   if (countLabel) {
     if (totalItems > 0) {
@@ -665,9 +747,8 @@ function renderCart() {
   }
 
   if (itemsCount) itemsCount.textContent = `(${items.length})`;
-  if (subtotalEl) subtotalEl.textContent = Produkty.formatujCene(net);
-  if (taxEl) taxEl.textContent = Produkty.formatujCene(tax);
-  if (totalEl) totalEl.textContent = Produkty.formatujCene(subtotal);
+  if (taxEl) taxEl.textContent = Produkty.formatujCene(vat);
+  if (totalEl) totalEl.textContent = Produkty.formatujCene(suma);
 
   if (!itemsWrap || !emptyState || !summary) return;
 
@@ -683,64 +764,44 @@ function renderCart() {
   summary.classList.remove("hidden");
 
   itemsWrap.innerHTML = items
-    .map(
-      (item) => `
-      <div class="cart-item" data-id="${item.id}">
+    .map((item) => {
+      const nazwa = Produkty.escape(item.wino.nazwa);
+      const id = Produkty.escape(item.id);
+      return `
+      <div class="cart-item" data-id="${id}">
         <div class="w-20 h-20 bg-secondary/30 rounded-md overflow-hidden flex-shrink-0">
-          <img src="${item.image}" alt="${item.name}" class="w-full h-full object-contain p-2">
+          <img src="${Produkty.escape(item.zdjecie)}" alt="${nazwa}" class="w-full h-full object-contain p-2">
         </div>
         <div class="flex-1 min-w-0">
           <div class="flex items-start justify-between gap-2 mb-2">
-            <h4 class="font-medium line-clamp-2">${item.name}</h4>
-            <button class="w-8 h-8 inline-flex items-center justify-center rounded-md hover:bg-muted" data-remove="${item.id}">
+            <h4 class="font-medium line-clamp-2">${nazwa}</h4>
+            <button type="button" class="w-8 h-8 inline-flex items-center justify-center rounded-md hover:bg-muted" data-remove="${id}" aria-label="Usuń ${nazwa} z koszyka">
               <svg class="w-4 h-4"><use href="#icon-close"></use></svg>
             </button>
           </div>
           <div class="flex items-center justify-between gap-3">
             <div class="quantity-control">
-              <button data-decrease="${item.id}"><svg class="w-3 h-3"><use href="#icon-minus"></use></svg></button>
+              <button type="button" data-decrease="${id}" aria-label="Mniej"><svg class="w-3 h-3"><use href="#icon-minus"></use></svg></button>
               <span>${item.quantity}</span>
-              <button data-increase="${item.id}"><svg class="w-3 h-3"><use href="#icon-plus"></use></svg></button>
+              <button type="button" data-increase="${id}" aria-label="Więcej"${item.quantity >= MAX_ILOSC ? " disabled" : ""}><svg class="w-3 h-3"><use href="#icon-plus"></use></svg></button>
             </div>
-            <span class="font-semibold">${Produkty.formatujCene(item.price * item.quantity)}</span>
+            <span class="font-semibold">${Produkty.formatujCene(Produkty.zaokraglij(item.cena * item.quantity))}</span>
           </div>
         </div>
       </div>
-    `
-    )
+    `;
+    })
     .join("");
+}
 
-  itemsWrap.querySelectorAll("[data-remove]").forEach((btn) =>
-    btn.addEventListener("click", () => {
-      const id = btn.getAttribute("data-remove");
-      if (id) {
-        cart.delete(id);
-        renderCart();
-      }
-    })
-  );
-
-  itemsWrap.querySelectorAll("[data-decrease]").forEach((btn) =>
-    btn.addEventListener("click", () => {
-      const id = btn.getAttribute("data-decrease");
-      if (!id || !cart.has(id)) return;
-      const entry = cart.get(id);
-      entry.quantity = Math.max(1, entry.quantity - 1);
-      cart.set(id, entry);
-      renderCart();
-    })
-  );
-
-  itemsWrap.querySelectorAll("[data-increase]").forEach((btn) =>
-    btn.addEventListener("click", () => {
-      const id = btn.getAttribute("data-increase");
-      if (!id || !cart.has(id)) return;
-      const entry = cart.get(id);
-      entry.quantity += 1;
-      cart.set(id, entry);
-      renderCart();
-    })
-  );
+/** Zmiana zawartości koszyka: zapis + render w jednym miejscu. */
+function zmienKoszyk(id, zmiana) {
+  const entry = cart.get(id) || { id, quantity: 0 };
+  const ilosc = zmiana === null ? 0 : Math.min(MAX_ILOSC, Math.max(1, entry.quantity + zmiana));
+  if (ilosc === 0) cart.delete(id);
+  else cart.set(id, { id, quantity: ilosc });
+  zapiszKoszyk();
+  renderCart();
 }
 
 function openCart() {
@@ -749,51 +810,211 @@ function openCart() {
 
 function closeCart() {
   document.body.classList.remove("cart-open");
+  document.dispatchEvent(new CustomEvent("koszyk:zamkniety"));
 }
 
 function initCart() {
+  const panel = qs("#cart-panel");
+  if (!panel) return;
   const cartButton = qs("#cart-button");
   const overlay = qs("#cart-overlay");
-  const closeBtn = qs("#close-cart");
-  const checkout = qs("#checkout");
+  [cartButton, overlay, panel].forEach((el) => el?.removeAttribute("hidden"));
 
-  cartButton?.addEventListener("click", () => {
+  cartButton?.addEventListener("click", openCart);
+  overlay?.addEventListener("click", closeCart);
+  qs("#close-cart")?.addEventListener("click", closeCart);
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && document.body.classList.contains("cart-open")) closeCart();
+  });
+
+  // Delegacja: przyciski +/− i usuń powstają przy każdym renderCart().
+  qs("#cart-items")?.addEventListener("click", (e) => {
+    const usun = e.target.closest("[data-remove]");
+    const mniej = e.target.closest("[data-decrease]");
+    const wiecej = e.target.closest("[data-increase]");
+    if (usun) zmienKoszyk(usun.dataset.remove, null);
+    else if (mniej) zmienKoszyk(mniej.dataset.decrease, -1);
+    else if (wiecej) zmienKoszyk(wiecej.dataset.increase, 1);
+  });
+
+  // Karty produktów powstają dopiero po wczytaniu cennika i mogą zostać
+  // przerenderowane, więc nasłuch wisi na kontenerze, nie na przyciskach.
+  qs("#lista-produktow")?.addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-add-to-cart]");
+    const id = btn?.closest(".product-card")?.dataset.id;
+    if (!id || !sprzedawana(winoWgId(id))) return;
+    komunikatKoszyka([]);
+    zmienKoszyk(id, 1);
     openCart();
   });
 
-  overlay?.addEventListener("click", closeCart);
-  closeBtn?.addEventListener("click", closeCart);
+  komunikatKoszyka(wczytajKoszyk());
+  renderCart();
+}
 
-  checkout?.addEventListener("click", () => {
-    if (cart.size === 0) return;
-    alert("Przekierowanie do płatności w pełnej wersji sklepu.");
+/** Nazwy pól serwera (SPEC-011 5.2) → `name` w formularzu #zamowienie. */
+const POLA_ZAMOWIENIA = {
+  "klient.imie": "imie", "klient.email": "email", "klient.telefon": "telefon",
+  termin: "termin", platnosc: "platnosc", "faktura.nip": "nip", "faktura.nazwa": "nazwa",
+  "faktura.adres": "adres", uwagi: "uwagi", "zgody.pelnoletnosc": "zgoda_pelnoletnosc",
+  "zgody.regulamin": "zgoda_regulamin", "zgody.dane": "zgoda_dane",
+};
+const TELEFON_WINNICY = "+48 788 058 533";
+
+function initZamowienie() {
+  const panel = qs("#cart-panel");
+  const form = qs("#zamowienie");
+  const sukces = qs("#zamowienie-sukces");
+  if (!panel || !form || !sukces) return;
+
+  const lista = [qs("#cart-empty"), qs("#cart-items"), qs("#cart-summary")];
+  const komunikat = qs("#zamowienie-komunikat");
+  const wyslij = qs("#zamowienie-wyslij");
+  const tytul = qs("#cart-tytul");
+  const wyzwanie = utworzWyzwanie({
+    options: qs("#zamowienie-challenge-options"),
+    target: qs("#zamowienie-challenge-target use"),
+    message: qs("#zamowienie-challenge-message"),
+  });
+  let stan = "lista";
+
+  function pokazStan(nowy) {
+    stan = nowy;
+    // Lista: widocznością #cart-empty / #cart-items / #cart-summary steruje renderCart(),
+    // tu tylko chowamy cały blok w innych stanach.
+    lista.forEach((el) => { if (el) el.style.display = nowy === "lista" ? "" : "none"; });
+    form.hidden = nowy !== "formularz";
+    sukces.hidden = nowy !== "sukces";
+    if (tytul) tytul.textContent = nowy === "lista" ? "Koszyk" : "Zamówienie";
+    if (nowy === "lista") renderCart();
+  }
+
+  function oznaczPole(name) {
+    form.querySelectorAll("[aria-invalid]").forEach((el) => el.removeAttribute("aria-invalid"));
+    const pole = name ? form.elements[name] : null;
+    const el = pole instanceof RadioNodeList ? pole[0] : pole;
+    if (!el) return;
+    el.setAttribute("aria-invalid", "true");
+    el.focus();
+  }
+
+  async function wczytajOpcje() {
+    const przelew = qs("#zamowienie-platnosc-przelew");
+    let dostepny = false;
+    try {
+      const odp = await fetch(`${KORZEN}api/zamowienie/opcje`, { cache: "no-store" });
+      dostepny = odp.ok && (await odp.json()).przelew === true;
+    } catch (_) {
+      dostepny = false;
+    }
+    if (przelew) przelew.hidden = !dostepny;
+    // Bez numeru konta na serwerze zostaje sama gotówka (SPEC-011, P3).
+    const radio = form.elements.platnosc;
+    if (radio) radio.value = dostepny ? (radio.value || "przelew") : "gotowka";
+  }
+
+  qs("#checkout")?.addEventListener("click", () => {
+    if (pozycjeKoszyka().length === 0) return;
+    ustawKomunikat(komunikat, "");
+    pokazStan("formularz");
+    wczytajOpcje();
+    wyzwanie.zaladuj();
+    form.elements.imie?.focus();
+  });
+  qs("#zamowienie-wroc")?.addEventListener("click", () => pokazStan("lista"));
+  qs("#zamowienie-zamknij")?.addEventListener("click", closeCart);
+  document.addEventListener("koszyk:zamkniety", () => {
+    if (stan === "sukces") pokazStan("lista");
   });
 
-  // Delegacja: karty produktów powstają dopiero po wczytaniu cennika i mogą
-  // zostać przerenderowane, więc nasłuch wisi na kontenerze, nie na przyciskach.
-  qs("#lista-produktow")?.addEventListener("click", (e) => {
-    const btn = e.target.closest("[data-add-to-cart]");
-    if (btn) {
-      const card = btn.closest(".product-card");
-      if (!card) return;
-      const id = card.dataset.id;
-      if (!id) return;
-      const price = Number(card.dataset.price || 0);
-      const name = card.dataset.name || "Produkt";
-      const image = card.dataset.image || "";
-      if (cart.has(id)) {
-        const entry = cart.get(id);
-        entry.quantity += 1;
-        cart.set(id, entry);
-      } else {
-        cart.set(id, { id, name, price, image, quantity: 1 });
+  const fakturaChce = qs("#zamowienie-faktura-chce");
+  fakturaChce?.addEventListener("change", () => {
+    qs("#zamowienie-faktura").hidden = !fakturaChce.checked;
+  });
+
+  form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const odpowiedzWyzwania = wyzwanie.odpowiedz();
+    if (!odpowiedzWyzwania) {
+      ustawKomunikat(qs("#zamowienie-challenge-message"), "Wybierz ikonę przed wysłaniem zamówienia.", true);
+      return;
+    }
+    const f = form.elements;
+    const dane = {
+      ...odpowiedzWyzwania,
+      website: f.website.value,
+      pozycje: Array.from(cart.values()).map(({ id, quantity }) => ({ id, ilosc: quantity })),
+      klient: { imie: f.imie.value, email: f.email.value, telefon: f.telefon.value },
+      termin: f.termin.value,
+      platnosc: f.platnosc.value,
+      faktura: fakturaChce?.checked
+        ? { nip: f.nip.value, nazwa: f.nazwa.value, adres: f.adres.value }
+        : null,
+      uwagi: f.uwagi.value,
+      zgody: {
+        pelnoletnosc: f.zgoda_pelnoletnosc.checked,
+        regulamin: f.zgoda_regulamin.checked,
+        dane: f.zgoda_dane.checked,
+      },
+    };
+
+    wyslij.disabled = true;
+    oznaczPole(null);
+    ustawKomunikat(komunikat, "Wysyłanie zamówienia...");
+    try {
+      const odp = await fetch(`${KORZEN}api/zamowienie`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Accept: "application/json" },
+        body: JSON.stringify(dane),
+      });
+      let wynik = {};
+      try { wynik = await odp.json(); } catch (_) { wynik = {}; }
+
+      if (odp.ok && wynik.ok) {
+        qs("#zamowienie-numer").textContent = wynik.numer;
+        qs("#zamowienie-sukces-platnosc").textContent = wynik.platnosc === "przelew"
+          ? "Dane do przelewu wysłaliśmy na Twój adres e-mail."
+          : "Zapłacisz gotówką przy odbiorze.";
+        const ostrzezenie = qs("#zamowienie-sukces-ostrzezenie");
+        ostrzezenie.textContent = wynik.ostrzezenie || "";
+        ostrzezenie.hidden = !wynik.ostrzezenie;
+        cart.clear();
+        zapiszKoszyk();
+        form.reset();
+        qs("#zamowienie-faktura").hidden = true;
+        ustawKomunikat(komunikat, "");
+        pokazStan("sukces");
+        qs("#zamowienie-sukces-tytul")?.focus();
+        return;
       }
-      renderCart();
-      openCart();
+
+      if (wynik.kod === "challenge") {
+        ustawKomunikat(komunikat, wynik.komunikat || "Wybierz ikonę ponownie.", true);
+        await wyzwanie.zaladuj();
+        return;
+      }
+      if (Array.isArray(wynik.pozycje_niedostepne) && wynik.pozycje_niedostepne.length) {
+        wynik.pozycje_niedostepne.forEach(({ id }) => cart.delete(id));
+        zapiszKoszyk();
+        pokazStan("lista");
+        komunikatKoszyka(wynik.pozycje_niedostepne.map(({ nazwa }) => nazwa));
+        return;
+      }
+      if (odp.status === 400 && wynik.komunikat) {
+        ustawKomunikat(komunikat, wynik.komunikat, true);
+        oznaczPole(POLA_ZAMOWIENIA[wynik.pole]);
+        return;
+      }
+      throw new Error(wynik.komunikat || "");
+    } catch (error) {
+      // Błąd sieci (TypeError) nie ma czytelnego komunikatu — wtedy tekst z SPEC-011 5.5.
+      const zSerwera = error.name === "Error" && error.message;
+      ustawKomunikat(komunikat, zSerwera ||
+        `Zamówienia są chwilowo niedostępne. Zadzwoń: ${TELEFON_WINNICY} albo spróbuj później.`, true);
+    } finally {
+      wyslij.disabled = false;
     }
   });
-
-  renderCart();
 }
 
 /** Wczytuje data/wina.json. Zwraca null, jeśli się nie udało — komunikat pokazuje initShop. */
@@ -875,8 +1096,8 @@ function renderSklep() {
     .map((wino) => Produkty.renderProductCard(wino, stawkaVat(), {
       bazaZdjec: `${KORZEN}attached_assets/photos/`,
       bazaOdmian: `${KORZEN}wina/`,
-      przyciskKoszyka: KOSZYK_WLACZONY,
-      pokazNetto: KOSZYK_WLACZONY,
+      przyciskKoszyka: sprzedawana(wino),
+      pokazNetto: sprzedawana(wino),
     }))
     .join("");
   return true;
@@ -1289,33 +1510,32 @@ async function initPokojeKaruzela() {
   odswiezStrzalki();
 }
 
-function initContactForm() {
-  const form = qs("#contact-form");
-  const options = qs("#contact-challenge-options");
-  const target = qs("#contact-challenge-target use");
-  const challengeMessage = qs("#contact-challenge-message");
-  const formStatus = qs("#contact-form-status");
-  if (!form || !options || !target) return;
+/** Komunikat inline (formularz kontaktowy i zamówienie). Pusty tekst chowa element. */
+function ustawKomunikat(element, text, error = false) {
+  if (!element) return;
+  element.textContent = text;
+  element.hidden = !text;
+  element.classList.toggle("contact-form__message--error", error);
+  element.classList.toggle("contact-form__message--success", !error && Boolean(text));
+}
 
-  const labels = {
-    wine: "kieliszek wina",
-    sprout: "pęd rośliny",
-    square: "kwadrat",
-    users: "dwie osoby",
-    "map-pin": "pinezka mapy",
-    clock: "zegar",
-    mail: "koperta"
-  };
+const ETYKIETY_IKON_WYZWANIA = {
+  wine: "kieliszek wina",
+  sprout: "pęd rośliny",
+  square: "kwadrat",
+  users: "dwie osoby",
+  "map-pin": "pinezka mapy",
+  clock: "zegar",
+  mail: "koperta"
+};
+
+/**
+ * Wyzwanie antyspamowe z /api/contact/challenge — wspólne dla kontaktu i zamówienia.
+ * Zwraca { zaladuj(), odpowiedz() }; odpowiedz() = { challenge_token, selected_icon } albo null.
+ */
+function utworzWyzwanie({ options, target, message }) {
   let challenge = null;
   let selectedIcon = null;
-
-  function setMessage(element, text, error = false) {
-    if (!element) return;
-    element.textContent = text;
-    element.hidden = !text;
-    element.classList.toggle("contact-form__message--error", error);
-    element.classList.toggle("contact-form__message--success", !error && Boolean(text));
-  }
 
   function renderChallenge(data) {
     challenge = data;
@@ -1327,7 +1547,7 @@ function initContactForm() {
       button.type = "button";
       button.className = "contact-challenge__option";
       button.dataset.icon = icon;
-      button.setAttribute("aria-label", labels[icon] || "ikona");
+      button.setAttribute("aria-label", ETYKIETY_IKON_WYZWANIA[icon] || "ikona");
       button.setAttribute("aria-pressed", "false");
       button.innerHTML = `<svg aria-hidden="true"><use href="#icon-${icon}"></use></svg>`;
       button.addEventListener("click", () => {
@@ -1335,14 +1555,14 @@ function initContactForm() {
         options.querySelectorAll("button").forEach((other) =>
           other.setAttribute("aria-pressed", String(other === button))
         );
-        setMessage(challengeMessage, "");
+        ustawKomunikat(message, "");
       });
       options.append(button);
     });
   }
 
-  async function loadChallenge() {
-    setMessage(challengeMessage, "Ładowanie zadania...");
+  async function zaladuj() {
+    ustawKomunikat(message, "Ładowanie zadania...");
     try {
       const response = await fetch(`${KORZEN}api/contact/challenge`, {
         cache: "no-store",
@@ -1353,19 +1573,40 @@ function initContactForm() {
         throw new Error("challenge");
       }
       renderChallenge(data);
-      setMessage(challengeMessage, "");
+      ustawKomunikat(message, "");
     } catch (_) {
       challenge = null;
       options.replaceChildren();
-      setMessage(challengeMessage, "Nie udało się przygotować zabezpieczenia. Odśwież stronę.", true);
+      ustawKomunikat(message, "Nie udało się przygotować zabezpieczenia. Odśwież stronę.", true);
     }
   }
+
+  function odpowiedz() {
+    if (!challenge || !selectedIcon) return null;
+    return { challenge_token: challenge.token, selected_icon: selectedIcon };
+  }
+
+  return { zaladuj, odpowiedz };
+}
+
+function initContactForm() {
+  const form = qs("#contact-form");
+  const options = qs("#contact-challenge-options");
+  const target = qs("#contact-challenge-target use");
+  const challengeMessage = qs("#contact-challenge-message");
+  const formStatus = qs("#contact-form-status");
+  if (!form || !options || !target) return;
+
+  const wyzwanie = utworzWyzwanie({ options, target, message: challengeMessage });
+  const setMessage = ustawKomunikat;
+  const loadChallenge = wyzwanie.zaladuj;
 
   loadChallenge();
 
   form.addEventListener("submit", async (event) => {
     event.preventDefault();
-    if (!challenge || !selectedIcon) {
+    const odpowiedzWyzwania = wyzwanie.odpowiedz();
+    if (!odpowiedzWyzwania) {
       setMessage(challengeMessage, "Wybierz ikonę przed wysłaniem wiadomości.", true);
       return;
     }
@@ -1374,8 +1615,7 @@ function initContactForm() {
     submit.disabled = true;
     setMessage(formStatus, "Wysyłanie wiadomości...");
     const dane = Object.fromEntries(new FormData(form).entries());
-    dane.challenge_token = challenge.token;
-    dane.selected_icon = selectedIcon;
+    Object.assign(dane, odpowiedzWyzwania);
 
     try {
       const response = await fetch(`${KORZEN}api/contact`, {
@@ -1639,7 +1879,10 @@ document.addEventListener("DOMContentLoaded", async () => {
       initFilters();
       aktualizujOpisyKart();
     }
-    if (KOSZYK_WLACZONY) initCart();
+    if (KOSZYK_WLACZONY) {
+      initCart();
+      initZamowienie();
+    }
   }
   initWineOffer();
   await galeria;

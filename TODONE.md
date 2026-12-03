@@ -5,7 +5,7 @@ opisem rozwiązania, żeby nie wracać do już podjętych decyzji i żeby odwoł
 (`TODO.md #N`) dalej miały pokrycie. Sprawy wciąż otwarte są w `TODO.md`; sklepowe
 i zawieszone — w `TODO.maybefuture.md`.
 
-Ostatnia aktualizacja: **2026-09-07**.
+Ostatnia aktualizacja: **2026-12-03**.
 
 ## Rozjazdy w kodzie
 
@@ -66,8 +66,20 @@ Pełny raport: `audit/2026-09-02-homepage/AUDIT.md`. Domknięte:
   z adresem, telefonem, e-mailem i logo; blokadą był brak danych kontaktowych (poz. #9).
 - Pozycja „Degustacje/Wydarzenia prowadzą do tej samej sekcji" — nieaktualna: w menu nie
   ma już „Degustacji" (SPEC-006).
+- **Krytyczne, mobilne: H1 i ikona poza viewportem na 390 px** — ZAMKNIĘTE 2026-09-08.
+  Lockup hero (`.flex` z ikoną + `<h1>`) układa się w kolumnę poniżej `sm`
+  (`flex-col sm:flex-row`), `<h1>` zmniejszony z `text-4xl` do `text-3xl` w bazie
+  (`md:text-6xl` bez zmian). Sekcja ma `overflow-hidden` (dla obrazu), więc za szeroki tytuł
+  był ucinany, nie zawijany.
 
 Otwarte bullety audytu zostają w `TODO.md` #25.
+
+### 40. Brak ikony `icon-sprout` w wyzwaniu formularza kontaktowego — ZAMKNIĘTE 2026-12-03
+
+Wykryte przy SPEC-011: `kontakt.IKONY` zawiera `"sprout"`, a żadna strona nie miała
+`<symbol id="icon-sprout">` — wylosowana ikona dawała pusty przycisk w wyzwaniu. Symbol dodany
+do `index.html` i `sklep.html` (SPEC-011, T11); wyzwanie zamówienia korzysta z tego samego
+zestawu ikon.
 
 ## Sprzedaż online i treść
 
@@ -106,6 +118,23 @@ telefon i e-mail dodano 2026-09-06 (`bfce26f`). Na tej podstawie 2026-09-07:
 - dodano blok `Organization`/`Winery` w JSON-LD (adres, telefon, e-mail, logo).
 
 Pozostała część #9 (NIP i dane do faktury — tylko jeśli rusza sprzedaż) → `TODO.maybefuture.md`.
+
+### 37 (część). Noclegi — formularz Booking i prezentacja pokoi — ZAMKNIĘTE etapami
+
+- **Integracja z Booking** — 2026-09-09. Sekcja `#noclegi` to karta oferty z natywnym
+  `<form method="get">` (`#noclegi-form`) kierującym na
+  `https://www.booking.com/hotel/pl/winnica-kielna-gora.pl.html` z parametrami `checkin` /
+  `checkout` / `group_adults` / `no_rooms=1` / `group_children=0`. Działa bez JS; `initNoclegi()`
+  w `main.js` podpowiada daty jutro/pojutrze i pilnuje `wyjazd > przyjazd`. Booking.com nie daje
+  właścicielowi obiektu osadzalnego widgetu — tylko przez Affiliate Partner Centre (obcy skrypt
+  `aff.bstatic.com`), czego Właściciel świadomie nie chce (2026-09-09, GUARDRAILS #6).
+- **Karuzela zdjęć pokoi i prezentacja pokoi** — 2026-10-01 (SPEC-010): nagłówek „Zarezerwuj
+  nocleg w winnicy", karty pokoju, „Kuchnia i jadalnia", „Dla wszystkich gości", „W okolicy"
+  z odległościami.
+- **Ręczne potwierdzenie parametrów Booking** — 2026-12-02: Właściciel przetestował formularz,
+  Booking przyjmuje daty i liczbę osób poprawnie.
+
+Otwarte (zdjęcia pokoi, dane w prezentacji, „cena od") zostają w `TODO.md` #37.
 
 ## Higiena repo i infrastruktura
 

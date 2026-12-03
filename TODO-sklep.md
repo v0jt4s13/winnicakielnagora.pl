@@ -1,13 +1,53 @@
 # TODO — uruchomienie sklepu
 
 Plan uruchomienia sprzedaży online. Przygotowany 2026-12-02 na podstawie stanu `master`
-(17901bd). Etap 0 (decyzje Właściciela) jest w osobnym pliku do wysłania:
-`PYTANIA-sklep-etap0.md` (wersja interaktywna do wypełnienia: `pytania-sklep.html`). **Żaden punkt poniżej nie rusza przed odpowiedziami z etapu 0.**
+(17901bd). Pytania etapu 0: `PYTANIA-sklep-etap0.md` (wersja interaktywna: `pytania-sklep.html`,
+w panelu za hasłem). **Odpowiedzi Właściciela: `odpowiedzi-sklep-etap0.md` (runda 1, 2026-12-02) i
+`odpowiedzi-sklep-runda2.md` (runda 2, 2026-12-03)** — podsumowane w sekcji 0 niżej.
 
-Rozmiar całości: **L** (backend zamówień, potem integracja płatności) — zgodnie z `AGENTS.md`
-zaczynamy od specyfikacji `SPEC-011-…` w `.ai/specs/`, nie od kodu.
+Kolejność po rundzie 2 (2026-12-03): **kurier i operator płatności to ostatnia faza.** Start to
+zamówienia z odbiorem osobistym po uzgodnieniu terminu — bez płatności online i bez nowych
+zależności (etap 1, rozmiar **M**). Integracja płatności i wysyłki to etap 3 (rozmiar **L**,
+spec + ADR przed kodem).
 
 Powiązane: `TODO.maybefuture.md` #7, #9, #38; `.ai/GUARDRAILS.md` → granica #6, wyjątki #1–#2.
+
+## 0. Decyzje Właściciela — runda 1 (2026-12-02)
+
+| # | Pytanie | Decyzja | Skutek dla planu |
+|---|---|---|---|
+| 1 | Legalność | Potwierdzona sprzedaż **z wysyłką** | Wysyłka wchodzi w zakres; podstawa prawna do wpisania w regulamin — patrz 0.1 |
+| 2 | Odbiór | **Odbiór osobisty + kurier** | Runda 2: kurier to ostatnia faza (etap 3); na start tylko odbiór |
+| 3 | Płatność | **Tylko płatności online**, operator nie wybrany | Runda 2: operator to ostatnia faza (etap 3) |
+| 4 | VAT / faktura | Czynny podatnik VAT, wino 23%; „Winnica Kielna Gora”, NIP 6790174587 (suma kontrolna poprawna); faktura: **tak** | Pole „chcę fakturę” + NIP nabywcy w zamówieniu; NIP sprzedawcy w regulaminie |
+| 5 | Regulamin / polityka | **Szkic od nas**, przegląd prawnika | Szkic dla etapu 1 (odbiór osobisty); nie publikujemy przed przeglądem |
+| 6 | Sok pierwszy | **Tak** | Pilotaż na jednej pozycji (`sok-winogronowy-750ml`), wino po nim |
+| 7 | Obsługa | Zamówienia na adres winnicy ze strony (już publiczny), potwierdzanie: tak | Odbiorca maili zamówień = adres kontaktowy winnicy |
+| 8 | Dane win | Właściciel poprawia sam w panelu | Warunek przed włączeniem win (nie soku) |
+| 9 | Menu | Zostaje „Nasze wina” | Bez zmian w menu |
+
+### 0.1 Runda 2 — uzupełnienia (2026-12-03)
+
+| Temat | Decyzja | Skutek dla planu |
+|---|---|---|
+| Odbiór osobisty | **Po wcześniejszym uzgodnieniu terminu** | Bez stałych godzin; mail z potwierdzeniem zamówienia proponuje termin |
+| Kurier, operator płatności | **Ostatnia faza** | Etap 3; na start bez płatności online |
+| VAT na sok | **Zależny od produktu, w cenie** | Stawka VAT per pozycja w `wina.json` (ustawiana w panelu); cena = brutto |
+| Dane sprzedawcy | **Jak winnicy** | Winnica Kielna Góra, Kielnarowa 303, 36-020 Tyczyn, NIP 6790174587 |
+| Czas potwierdzenia | **Do 48 h** | Mail do klienta: „potwierdzimy zamówienie i termin odbioru w ciągu 48 godzin” |
+
+### 0.2 Nadal otwarte
+
+- [x] **Płatność w etapie 1** — **gotówka przy odbiorze albo przelew przed odbiorem**, do wyboru
+  klienta (Właściciel, 2026-12-03). Bez karty i bez płatności na stronie.
+- [ ] **Numer konta do przelewu** — potrzebny do maila z potwierdzeniem i regulaminu. Trzymany
+  w konfiguracji (zmienna środowiskowa albo ustawienie w panelu), **nie w repo**. Blokuje dopiero
+  implementację treści maila, nie plan.
+- [x] **Forma prawna sprzedawcy** — **uzupełni prawnik** przy przeglądzie regulaminu (2026-12-03);
+  szkic zostawia w tym miejscu wyraźne pole do wypełnienia.
+- [ ] **Etap 3**: przewoźnik z usługą przewozu alkoholu i weryfikacją wieku, koszt i próg darmowej
+  dostawy, operator płatności, podstawa sprzedaży wysyłkowej (numer zezwolenia / wpisu) — wracają
+  przed etapem 3.
 
 ## 1. Stan wyjściowy — co już jest
 
@@ -19,7 +59,7 @@ Powiązane: `TODO.maybefuture.md` #7, #9, #38; `.ai/GUARDRAILS.md` → granica #
 | Redakcja | Panel za hasłem po HTTPS, cennik poza wdrożeniem, kontrola konfliktu zapisu |
 | Backend maili | `kontakt.py`: SMTP (dane z panelu), wyzwanie antyspamowe, honeypot, limit rozmiaru — wzór dla zamówień |
 | Pełnoletność | `initAgeGate()` na każdej stronie |
-| Dane firmy | Adres, telefon, e-mail na stronie; **brak NIP-u i danych do faktury** |
+| Dane firmy | Adres, telefon, e-mail na stronie; NIP 6790174587 z odpowiedzi Właściciela — jeszcze nie na stronie (trafi do regulaminu) |
 
 ## 2. Luki wykryte w kodzie
 
@@ -37,47 +77,71 @@ Powiązane: `TODO.maybefuture.md` #7, #9, #38; `.ai/GUARDRAILS.md` → granica #
 - [ ] `renderCart` wstawia `item.name` do HTML bez `Produkty.escape` — dane są własne,
   ale przy okazji przebudowy koszyka warto to wyrównać.
 
-## 3. Etap 1 (M) — zamówienie z odbiorem osobistym, bez płatności online
+## 3. Etap 1 (M) — zamówienia z odbiorem osobistym, pilotaż na soku
 
-Bez nowych zależności. Zakres zależy od odpowiedzi 1, 2, 3, 6 z etapu 0.
+**Plan szczegółowy (user stories, API, dane, checklista): `.ai/specs/SPEC-011-2026-12-03-sklep-zamowienia-odbior-osobisty.md`.**
+**Stan 2026-12-03: kod etapu 1 gotowy (T3–T18), `KOSZYK_WLACZONY = true` (na `master`);
+sprzedaż rusza po zaznaczeniu `sprzedaz_online` w panelu. Zostaje: weryfikacja
+w przeglądarce (T19), potwierdzenie P1–P3 i start (T20) — patrz spec.**
+Poniższa lista to skrót — źródłem prawdy jest spec.
 
-- [ ] **Spec** `SPEC-011-…-sklep-zamowienia-odbior-osobisty.md` z user stories → `spec-reviewer`
+Bez płatności online, bez nowych zależności. Workflow M: standardy → plan z user stories →
+zadania → implementacja → weryfikacja → przegląd w przeglądarce.
+
+- [x] ~~Rozstrzygnąć 0.2 „Płatność w etapie 1”~~ — gotówka przy odbiorze / przelew przed odbiorem
+- [ ] **Plan z user stories** (klient zamawia sok, Właściciel dostaje maila i ustala termin, brzegi:
+  pusty koszyk, produkt zniknął z cennika, telefon, motyw `dark`)
+- [ ] **VAT per produkt**: opcjonalne `stawka_vat` na pozycji w `wina.json` (domyślnie stawka
+  globalna); `Produkty.policzCeny`, `renderCart` (VAT jako suma po pozycjach), walidacja
+  w `cennik.py`, pole w panelu. Nadal zapisujemy tylko brutto (GUARDRAILS BLOCK #3).
+- [ ] **Pilotaż**: flaga `sprzedaz_online` na pozycji w `wina.json` (+ panel) — przycisk „Dodaj”
+  tylko na pozycjach dopuszczonych; na start sam sok.
 - [ ] **Koszyk na `sklep.html`**: przenieść markup `#cart-overlay` / `#cart-panel` z `index.html`,
-  odsłonić `#cart-button`, `KOSZYK_WLACZONY = true`. Na `index.html` — decyzja: ikona z licznikiem
-  i linkiem do sklepu albo nic.
+  odsłonić `#cart-button`, `KOSZYK_WLACZONY = true`.
 - [ ] **Koszyk trwały**: `localStorage` z samymi `id` + ilością; ceny zawsze świeże z cennika,
-  pozycje zniknięte lub `dostepne: false` usuwane. Wymaga zmiany wyjątku #2 w GUARDRAILS.
-- [ ] **Formularz zamówienia zamiast `alert()`**: imię, e-mail, telefon, termin odbioru, uwagi;
-  wymagane zgody: pełnoletność, regulamin, dane osobowe. Komunikaty inline jak w kontakcie.
-- [ ] **`zamowienia.py` + cienka trasa `POST /api/zamowienie` w `wsgi.py`** (GUARDRAILS granica #3):
-  - wyzwanie i SMTP z `kontakt.py` (wspólny kod, nie kopia),
-  - przyjmuje tylko `id` + ilość; ceny, rabaty i suma przeliczane z żywego `wina.json`,
-  - mail do winnicy (pełne zamówienie) i do klienta (potwierdzenie, numer, „płatność przy odbiorze"),
-  - bez zapisu na dysk, bez logowania danych osobowych.
-- [ ] **`regulamin.html` i `polityka-prywatnosci.html`** — treść od Właściciela/prawnika (pytanie 5);
-  `PLIKI_PUBLICZNE`, `sitemap.xml`, linki w stopce **wszystkich** stron
-  (`.ai/standards/content/menu-i-stopka.md`).
-- [ ] **Treści i menu**: „Nasze wina" → nazwa z pytania 9; `#oferta-odmiany` na `wina/*.html`
-  kieruje do sklepu zamiast do `#kontakt`; wiersz VAT zgodnie z pytaniem 4.
-- [ ] **Testy**: `tools/test-zamowienie.py` (przeliczenie cen, odrzucenie ceny od klienta,
-  nieznane `id`, `dostepne: false`, brak zgód, brak SMTP); `test-routing.py` o nowe strony.
-- [ ] **Przegląd danych w cenniku** w panelu przed włączeniem.
+  pozycje zniknięte, `dostepne: false` lub spoza pilotażu usuwane. Zmiana wyjątku #2 w GUARDRAILS.
+- [ ] **Formularz zamówienia zamiast `alert()`**: imię, e-mail, telefon, preferowany termin odbioru
+  (orientacyjny), uwagi, „chcę fakturę” + NIP i dane nabywcy; wymagane zgody: pełnoletność,
+  regulamin, dane osobowe; **sposób płatności: gotówka przy odbiorze / przelew przed odbiorem**.
+  Komunikaty inline jak w kontakcie.
+- [ ] **`zamowienia.py` + cienka trasa `POST /api/zamowienie` w `wsgi.py`** (granica #3):
+  - wyzwanie antyspamowe i SMTP z `kontakt.py` (wspólny kod, nie kopia),
+  - przyjmuje tylko `id` + ilość; ceny, rabaty, VAT per pozycja i suma przeliczane z żywego `wina.json`,
+  - odrzuca pozycje spoza pilotażu i niedostępne,
+  - mail do winnicy (pełne zamówienie) i do klienta (numer, podsumowanie, „potwierdzimy zamówienie
+    i termin odbioru w ciągu 48 godzin”; przy przelewie — numer konta, kwota i tytuł z numerem zamówienia),
+  - bez zapisu na dysk i bez logowania danych osobowych — jak formularz kontaktowy.
+- [ ] **`regulamin.html` i `polityka-prywatnosci.html`** — szkic od nas (sprzedawca: Winnica Kielna
+  Góra, Kielnarowa 303, 36-020 Tyczyn, NIP 6790174587; forma prawna — pole dla prawnika; odbiór
+  osobisty po uzgodnieniu; potwierdzenie do 48 h; płatność gotówką przy odbiorze lub przelewem), publikacja dopiero po przeglądzie prawnika; `PLIKI_PUBLICZNE`, `sitemap.xml`, linki
+  w stopce **wszystkich** stron (`.ai/standards/content/menu-i-stopka.md`).
+- [ ] **Testy**: `tools/test-zamowienie.py` (przeliczenie cen i VAT per pozycja, odrzucenie ceny od
+  klienta, nieznane `id`, `dostepne: false`, pozycja spoza pilotażu, brak zgód, brak SMTP);
+  `test-produkty.js` o VAT per pozycja; `test-routing.py` o nowe strony i trasę.
 - [ ] **Weryfikacja**: `/verify-standards`, wszystkie `tools/test-*`, przegląd w przeglądarce
   w `classic` i `dark`, 390 px, konsola bez błędów.
 
-Wariant awaryjny: jeśli pytanie 1 się przeciąga, etap 1 rusza z samym sokiem (pytanie 6).
+## 4. Etap 2 — wino w sklepie (nadal odbiór osobisty)
 
-## 4. Etap 2 (L) — płatności online i wysyłka
+- [ ] Właściciel poprawia dane win w panelu (runda 1, pytanie 8; Monarch, alkohol 7–8%,
+  Seyval „słodkie”) — sprawdzać na **produkcyjnym** cenniku.
+- [ ] Włączyć `sprzedaz_online` dla win; stawka VAT 23% na pozycjach win.
+- [ ] Przegląd regulaminu pod sprzedaż alkoholu przy odbiorze (weryfikacja wieku przy wydaniu).
 
-Tylko jeśli odpowiedzi 1 i 2 na to pozwalają. Osobna rozmowa z Właścicielem przed kodem.
+## 4a. Etap 3 (L, ostatni) — kurier i płatności online
 
-- [ ] **Operator płatności** (wybór Właściciela) + webhook potwierdzenia; klucze wyłącznie
-  w zmiennych środowiskowych (GUARDRAILS STOP #1). Nowa zależność → zgoda (BLOCK #6).
-- [ ] **Zapis zamówień** (powiązanie płatności z zamówieniem) — łamie dziś „brak lokalnego
-  magazynu" (granica #3, wyjątek #3). Wymaga ADR: plik JSON poza wdrożeniem jak cennik vs. więcej.
-- [ ] **Stany magazynowe** zamiast samej flagi `dostepne`.
-- [ ] **Wysyłka**: koszt, formularz adresu, weryfikacja wieku przy doręczeniu.
-- [ ] **Obowiązki e-sklepu**: zwroty (czy wyjątek dla alkoholu — do sprawdzenia), reklamacje, faktury.
+Spec `SPEC-011-…` + ADR przed kodem; nowa zależność i zapis zamówień wymagają zgody Właściciela
+i zmian w GUARDRAILS (BLOCK #6, granica #3, wyjątek #3).
+
+- [ ] Dane z 0.2 (przewoźnik, koszty, operator, podstawa sprzedaży wysyłkowej)
+- [ ] **Operator płatności** + webhook (weryfikacja podpisu, podwójny webhook); sekrety tylko
+  w zmiennych środowiskowych (STOP #1); strony powrotu (sukces / anulowanie / błąd).
+- [ ] **Zapis zamówień** poza katalogiem wdrożenia (wzór `CENNIK_SCIEZKA`, zapis atomowy) — ADR;
+  w panelu lista zamówień i statusy (opłacone / wysłane / odebrane).
+- [ ] **Wysyłka**: sposób dostawy w koszyku, adres, koszt i próg darmowej dostawy, limit butelek,
+  kurier z weryfikacją wieku przy doręczeniu.
+- [ ] Regulamin: wysyłka, zwroty (czy wyjątek dla alkoholu — do sprawdzenia), reklamacje.
+- [ ] **Stany magazynowe** zamiast samej flagi `dostepne` — jeśli Właściciel tego potrzebuje.
 
 ## 5. Dokumentacja do zaktualizowania
 
@@ -89,7 +153,8 @@ Tylko jeśli odpowiedzi 1 i 2 na to pozwalają. Osobna rozmowa z Właścicielem 
 
 ## 6. Kolejność
 
-1. Etap 0 — Właściciel odpowiada na `PYTANIA-sklep-etap0.md` (pytanie 1 najlepiej z prawnikiem).
-2. Spec SPEC-011 → `spec-reviewer` → zadania → standardy (`content/wina-json`,
-   `content/menu-i-stopka`, `frontend/theming`) → implementacja → weryfikacja → przegląd.
-3. Etap 2 dopiero po starcie etapu 1 i osobnej decyzji.
+1. ~~Runda 1~~ (2026-12-02), ~~runda 2~~ (2026-12-03), ~~płatność i forma prawna~~ (2026-12-03).
+2. Etap 1 (M): standardy (`content/wina-json`, `content/menu-i-stopka`, `frontend/theming`) →
+   plan z user stories → zadania → implementacja → weryfikacja → przegląd. Start na soku.
+3. Etap 2: poprawione dane win → wino w sprzedaży z odbiorem osobistym.
+4. Etap 3 (L): spec + ADR → kurier i płatności online.
