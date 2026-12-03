@@ -358,7 +358,7 @@ Walidacja (`pole` w odpowiedzi 400 = nazwa z tej tabeli):
 | `klient.email` | wymagane, ≤ 254, regex jak w kontakcie `^[^@\s]+@[^@\s]+\.[^@\s]+$` |
 | `klient.telefon` | wymagane, ≤ 40, dozwolone cyfry, spacja, `+`, `-`, `(`, `)`; min. 9 cyfr |
 | `termin` | opcjonalne, ≤ 200, bez `\r\n` |
-| `platnosc` | `"przelew"` albo `"gotowka"` (inna wartość → 400). `"przelew"` przy braku `ZAMOWIENIA_NUMER_KONTA` → **503** (problem konfiguracji, nie danych klienta) |
+| `platnosc` | `"przelew"`, `"gotowka"`, `"blik"` albo `"karta"` (trzy ostatnie = płatność przy odbiorze; inna wartość → 400). `"przelew"` przy braku `ZAMOWIENIA_NUMER_KONTA` → **503** (problem konfiguracji, nie danych klienta) |
 | `faktura` | `null` = bez faktury; obiekt = wszystkie pięć wymagane: `nip` (po usunięciu `PL`, spacji i `-` 10 cyfr, suma kontrolna: wagi 6,5,7,2,3,4,5,6,7, `suma mod 11` = ostatnia cyfra, wynik 10 = błąd), `nazwa` ≤ 200, `adres` (ulica i numer) ≤ 300, `kod_pocztowy` `^\d{2}-\d{3}$` („Kod pocztowy w formacie 00-000.”), `miejscowosc` ≤ 100 |
 | `uwagi` | opcjonalne, ≤ 1000 |
 | `zgody.*` | wszystkie trzy muszą być `true`; przy braku zwracane jest `pole` **pierwszej** brakującej w kolejności `pelnoletnosc`, `regulamin`, `dane` |
@@ -409,7 +409,7 @@ Zamówienie {numer} ({RRRR-MM-DD GG:MM}, Europe/Warsaw)
 Klient: {imie}
 E-mail: {email}
 Telefon: {telefon}
-Płatność: {przelew przed odbiorem | gotówka przy odbiorze}
+Płatność: {przelew przed odbiorem | gotówka przy odbiorze | BLIK przy odbiorze | karta płatnicza przy odbiorze}
 Preferowany termin odbioru: {termin | (nie podano)}
 Faktura: {NIE | TAK — NIP {nip}, {nazwa}, {adres}, {kod_pocztowy} {miejscowosc}}
 Uwagi: {uwagi | (brak)}
@@ -442,7 +442,8 @@ Potwierdzimy zamówienie i uzgodnimy termin odbioru w ciągu 48 godzin.
            odbiorca: Winnica Kielna Góra, nr konta: {ZAMOWIENIA_NUMER_KONTA}
            kwota: {suma} zł, tytuł: Zamówienie {numer}
            Towar wydamy po zaksięgowaniu wpłaty.
-[gotówka]  Płatność gotówką przy odbiorze.
+[gotówka]  Płatność gotówką przy odbiorze.   [blik] Płatność BLIK-iem przy odbiorze.
+[karta]    Płatność kartą płatniczą przy odbiorze.
 
 Przy odbiorze poprosimy o dokument potwierdzający pełnoletność.
 Regulamin: {adres strony}/regulamin.html
@@ -684,6 +685,7 @@ T10 → T11 → T12 → T13 → T14 → T15 (front) → T16 → T17 → T18 → 
 ## Changelog
 
 ### 2026-12-03
+- Płatność przy odbiorze także BLIK-iem i kartą płatniczą (`platnosc`: `blik`, `karta`) — decyzja Właściciela.
 - P2 zastąpione przez SPEC-013: panel koszyka jako szablon w `main.js`, na wszystkich stronach.
 - Runda 3: P1 i P3 potwierdzone, P2 zmienione (koszyk na wszystkich stronach — osobne zadanie); regulamin i polityka opublikowane jako SZKIC z noindex, linki w stopkach.
 - Dane sprzedawcy i numer konta z panelu (SPEC-012) zamiast stałych i samego env.

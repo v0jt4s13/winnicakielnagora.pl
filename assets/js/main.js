@@ -870,6 +870,8 @@ function htmlPaneluKoszyka() {
         <legend>Płatność*</legend>
         <label class="zamowienie-wybor" id="zamowienie-platnosc-przelew"><input type="radio" name="platnosc" value="przelew"><span>przelew przed odbiorem</span></label>
         <label class="zamowienie-wybor"><input type="radio" name="platnosc" value="gotowka"><span>gotówka przy odbiorze</span></label>
+        <label class="zamowienie-wybor"><input type="radio" name="platnosc" value="blik"><span>BLIK przy odbiorze</span></label>
+        <label class="zamowienie-wybor"><input type="radio" name="platnosc" value="karta"><span>karta płatnicza przy odbiorze</span></label>
       </fieldset>
       <label class="zamowienie-wybor"><input type="checkbox" name="faktura_chce" id="zamowienie-faktura-chce"><span>Chcę fakturę</span></label>
       <div id="zamowienie-faktura" class="zamowienie-faktura" hidden>
@@ -1113,7 +1115,7 @@ function initZamowienie() {
       dostepny = false;
     }
     if (przelew) przelew.hidden = !dostepny;
-    // Bez numeru konta na serwerze zostaje sama gotówka (SPEC-011, P3).
+    // Bez numeru konta na serwerze znika przelew; zostaje płatność przy odbiorze (SPEC-011, P3).
     const radio = form.elements.platnosc;
     if (radio) radio.value = dostepny ? (radio.value || "przelew") : "gotowka";
   }
@@ -1180,9 +1182,12 @@ function initZamowienie() {
 
       if (odp.ok && wynik.ok) {
         qs("#zamowienie-numer").textContent = wynik.numer;
-        qs("#zamowienie-sukces-platnosc").textContent = wynik.platnosc === "przelew"
-          ? "Dane do przelewu wysłaliśmy na Twój adres e-mail."
-          : "Zapłacisz gotówką przy odbiorze.";
+        qs("#zamowienie-sukces-platnosc").textContent = {
+          przelew: "Dane do przelewu wysłaliśmy na Twój adres e-mail.",
+          gotowka: "Zapłacisz gotówką przy odbiorze.",
+          blik: "Zapłacisz BLIK-iem przy odbiorze.",
+          karta: "Zapłacisz kartą płatniczą przy odbiorze.",
+        }[wynik.platnosc] || "";
         const ostrzezenie = qs("#zamowienie-sukces-ostrzezenie");
         ostrzezenie.textContent = wynik.ostrzezenie || "";
         ostrzezenie.hidden = !wynik.ostrzezenie;

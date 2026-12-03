@@ -226,7 +226,7 @@ def test_walidacja() -> None:
         e = blad(zamowienie(klient={**klient, **zmiana}))
         sprawdz(f"6. {pole} {zmiana}", e is not None and e.pole == pole)
     for zmiana, pole in (({"termin": "x" * 201}, "termin"), ({"uwagi": "x" * 1001}, "uwagi"),
-                         ({"platnosc": "karta"}, "platnosc"), ({"platnosc": None}, "platnosc")):
+                         ({"platnosc": "paypal"}, "platnosc"), ({"platnosc": None}, "platnosc")):
         e = blad(zamowienie(**zmiana))
         sprawdz(f"6. {pole} odrzucone", e is not None and e.pole == pole)
     e = blad(zamowienie(klient={**klient, "imie": ""}))
@@ -307,6 +307,13 @@ def test_konfiguracja_i_maile() -> None:
         zloz(zamowienie(platnosc="gotowka"))
         sprawdz("13. gotowka: bez numeru konta",
                 "nr konta" not in wyslane[1]["tresc"] and "gotówką przy odbiorze" in wyslane[1]["tresc"])
+        for sposob, klient_txt, winnica_txt in (("blik", "BLIK-iem przy odbiorze", "Płatność: BLIK przy odbiorze"),
+                                                ("karta", "kartą płatniczą przy odbiorze",
+                                                 "Płatność: karta płatnicza przy odbiorze")):
+            w = zloz(zamowienie(platnosc=sposob))
+            sprawdz(f"13. {sposob}: zamowienie przyjete, bez numeru konta, opis w obu mailach",
+                    w["platnosc"] == sposob and "nr konta" not in wyslane[1]["tresc"]
+                    and klient_txt in wyslane[1]["tresc"] and winnica_txt in wyslane[0]["tresc"])
     finally:
         os.environ.pop("ZAMOWIENIA_NUMER_KONTA", None)
 

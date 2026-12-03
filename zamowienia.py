@@ -43,6 +43,14 @@ OKNO_LIMITU = 600  # sekund
 PLATNOSCI = {
     "przelew": "przelew przed odbiorem",
     "gotowka": "gotówka przy odbiorze",
+    "blik": "BLIK przy odbiorze",
+    "karta": "karta płatnicza przy odbiorze",
+}
+# Zdanie w mailu do klienta dla platnosci na miejscu (wszystko poza przelewem).
+PLATNOSCI_PRZY_ODBIORZE = {
+    "gotowka": "Płatność gotówką przy odbiorze.",
+    "blik": "Płatność BLIK-iem przy odbiorze.",
+    "karta": "Płatność kartą płatniczą przy odbiorze.",
 }
 ZGODY = ("pelnoletnosc", "regulamin", "dane")
 
@@ -396,7 +404,7 @@ def tresc_klient(zam: dict, z: dict, nr: str, adres_strony: str) -> tuple[str, s
             "Towar wydamy po zaksięgowaniu wpłaty."
         )
     else:
-        platnosc = "Płatność gotówką przy odbiorze."
+        platnosc = PLATNOSCI_PRZY_ODBIORZE[zam["platnosc"]]
     temat = f"{d['nazwa']} — zamówienie {nr}"
     tresc = (
         f"Dzień dobry {imie},\n\n"
