@@ -12,6 +12,26 @@ spec + ADR przed kodem).
 
 Powiązane: `TODO.maybefuture.md` #7, #9, #38; `.ai/GUARDRAILS.md` → granica #6, wyjątki #1–#2.
 
+## Stan na 2026-12-03 (handoff)
+
+Zrobione i wdrożone na `master` (ostatni commit `cbf848f`), zweryfikowane testami `tools/test-*.py`
+i `node tools/test-produkty.js`:
+- Etap 1 (SPEC-011): zamówienia z odbiorem osobistym, płatność gotówką lub przelewem, koszyk
+  w localStorage, formularz z fakturą. Kod gotowy, `KOSZYK_WLACZONY = true`.
+- SPEC-012: dane sprzedawcy w panelu (`sprzedawca.py`, `SPRZEDAWCA_SCIEZKA`), używane w mailach
+  zamówień i w regulaminie/polityce. Wdrożone; plik poza repo wymaga wpisu w EXTRA_SYSTEMD_ENV.
+- SPEC-013: koszyk na 14 stronach (szablon panelu w main.js, „Dodaj” na stronach odmian).
+- Regulamin i polityka prywatności opublikowane jako SZKIC (noindex, ramka), linki w stopkach.
+
+Otwarte przed startem sprzedaży (zob. plan-startu.html):
+- przegląd prawnika regulaminu i polityki (pola „[UZUPEŁNIA PRAWNIK]”, potem usunąć SZKIC i noindex);
+- zamówienie testowe na własny adres (czy oba maile dochodzą);
+- termin startu i zaznaczenie „Sprzedaż online” przy soku w panelu (to uruchamia zamówienia);
+- numer konta w panelu (bez niego tylko gotówka).
+
+Punkty poniżej z list startowych są zachowane historycznie; stan bieżący jest w tym bloku
+i w plan-startu.html.
+
 ## 0. Decyzje Właściciela — runda 1 (2026-12-02)
 
 | # | Pytanie | Decyzja | Skutek dla planu |
