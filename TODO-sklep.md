@@ -24,10 +24,12 @@ i `node tools/test-produkty.js`:
 - Regulamin i polityka prywatności opublikowane jako SZKIC (noindex, ramka), linki w stopkach.
 
 Otwarte przed startem sprzedaży (zob. plan-startu.html):
-- przegląd prawnika regulaminu i polityki (pola „[UZUPEŁNIA PRAWNIK]”, potem usunąć SZKIC i noindex);
-- zamówienie testowe na własny adres (czy oba maile dochodzą);
-- termin startu i zaznaczenie „Sprzedaż online” przy soku w panelu (to uruchamia zamówienia);
-- numer konta w panelu (bez niego tylko gotówka).
+- przegląd prawnika regulaminu i polityki: szkice są u prawnika, termin **5.12.2026** (pola
+  „[UZUPEŁNIA PRAWNIK]”, potem usunąć SZKIC i noindex); forma prawna nadal nieznana;
+- Właściciel ustawia w panelu stawkę VAT i dane soku (runda 3, pkt 3 z formularza);
+- Właściciel wpisuje numer konta w panelu (do tego czasu tylko gotówka);
+- zamówienie testowe robi Właściciel sam (czy oba maile dochodzą);
+- termin startu nieustalony; start = zaznaczenie „Sprzedaż online” przy soku w panelu.
 
 Punkty poniżej z list startowych są zachowane historycznie; stan bieżący jest w tym bloku
 i w plan-startu.html.
