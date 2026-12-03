@@ -649,13 +649,13 @@ T10 → T11 → T12 → T13 → T14 → T15 (front) → T16 → T17 → T18 → 
 
 - [x] T1 Wstrzyknięcie standardów
 - [ ] T2 Potwierdzenie P1–P3
-- [ ] T3 `cennik.py` — nowe pola
-- [ ] T4 `produkty.js` — stawka per pozycja
+- [x] T3 `cennik.py` — nowe pola
+- [x] T4 `produkty.js` — stawka per pozycja
 - [ ] T5 Panel — nowe pola
-- [ ] T6 `kontakt.wyslij_wiadomosc()`
-- [ ] T7 `zamowienia.py`
-- [ ] T8 Trasy w `wsgi.py`
-- [ ] T9 `tools/test-zamowienie.py`
+- [x] T6 `kontakt.wyslij_wiadomosc()`
+- [x] T7 `zamowienia.py`
+- [x] T8 Trasy w `wsgi.py`
+- [x] T9 `tools/test-zamowienie.py`
 - [ ] T10 `sklep.html` — markup
 - [ ] T11 `icon-sprout`
 - [ ] T12 `main.js` — karty i VAT

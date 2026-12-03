@@ -23,9 +23,40 @@ const Produkty = {
       .replace(/\b\w/g, (znak) => znak.toUpperCase());
   },
 
+  /** Stawka VAT pozycji (SPEC-011): własne `stawka_vat` albo stawka globalna cennika. */
+  stawkaPozycji(wino, stawkaGlobalna) {
+    return Number(wino?.stawka_vat ?? stawkaGlobalna ?? 0);
+  },
+
+  /** Zaokrąglenie do grosza, połowa w górę — ta sama reguła co ROUND_HALF_UP w zamowienia.py. */
+  zaokraglij(kwota) {
+    return Math.round((Number(kwota) + Number.EPSILON) * 100) / 100;
+  },
+
+  /**
+   * Suma i VAT koszyka (SPEC-011, sekcja 4) — identycznie liczy zamowienia.py.
+   * pozycje: [{ cena, ilosc, stawka }], cena = cena do zapłaty za sztukę (brutto po rabacie).
+   * VAT liczony od sumy brutto każdej stawki osobno, potem sumowany.
+   */
+  podsumujKoszyk(pozycje) {
+    const wgStawki = new Map();
+    let suma = 0;
+    for (const { cena, ilosc, stawka } of pozycje) {
+      const wartosc = this.zaokraglij(Number(cena) * Number(ilosc));
+      suma += wartosc;
+      wgStawki.set(Number(stawka), (wgStawki.get(Number(stawka)) || 0) + wartosc);
+    }
+    let vat = 0;
+    for (const [stawka, brutto] of wgStawki) {
+      vat += this.zaokraglij(brutto - brutto / (1 + stawka));
+    }
+    return { suma: this.zaokraglij(suma), vat: this.zaokraglij(vat) };
+  },
+
   /**
    * Zapisana jest wyłącznie cena brutto sprzed rabatu — cena promocyjna i netto są wyliczane.
    * `brutto` w wyniku to cena do zapłaty (po rabacie). Patrz .ai/standards/content/wina-json.md.
+   * `stawkaVat` to stawka globalna cennika; pozycja z własnym `stawka_vat` ma pierwszeństwo.
    */
   policzCeny(wino, stawkaVat) {
     const bazowa = Number(wino.cena_brutto || 0);
@@ -34,7 +65,7 @@ const Produkty = {
     const brutto = rabat > 0 ? Math.round(bazowa * (100 - rabat)) / 100 : bazowa;
     return {
       brutto,
-      netto: brutto / (1 + Number(stawkaVat || 0)),
+      netto: brutto / (1 + this.stawkaPozycji(wino, stawkaVat)),
       przedRabatem: rabat > 0 ? bazowa : null,
       promocja: rabat > 0,
     };

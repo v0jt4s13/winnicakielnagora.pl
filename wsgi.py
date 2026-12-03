@@ -13,6 +13,7 @@ import cennik
 import galeria
 import kontakt
 import wydarzenia
+import zamowienia
 import o_nas_galeria
 
 BASE = Path(__file__).parent
@@ -361,6 +362,47 @@ def formularz_kontaktowy():
     except kontakt.BladWysylki:
         return _json({"ok": False, "komunikat": "Nie udalo sie wyslac wiadomosci. Sprobuj ponownie."}, 502)
     return _json({"ok": True})
+
+
+# --- zamowienia z odbiorem osobistym (SPEC-011) -------------------------------
+# Cienkie trasy: cala logika, ceny i maile w zamowienia.py (GUARDRAILS granica #3).
+NIEDOSTEPNE_ZAMOWIENIA = (f"Zamówienia są chwilowo niedostępne. Zadzwoń: "
+                          f"{zamowienia.SPRZEDAWCA_TELEFON} albo spróbuj później.")
+
+
+@app.route("/api/zamowienie/opcje")
+def zamowienie_opcje():
+    return _json(zamowienia.opcje())
+
+
+@app.route("/api/zamowienie", methods=["POST"])
+def zamowienie():
+    if request.content_length and request.content_length > kontakt.MAX_CIAZAR_ZADANIA:
+        return _json({"ok": False, "komunikat": "Zamówienie jest za duże."}, 413)
+    dane = request.get_json(silent=True)
+    if not isinstance(dane, dict):
+        return _json({"ok": False, "komunikat": "Nieczytelne zamówienie."}, 400)
+    ip = zamowienia.ip_klienta(request.remote_addr, request.headers.get("X-Forwarded-For"))
+    adres_strony = request.host_url.rstrip("/") + (request.script_root or "") + "/"
+    try:
+        return _json(zamowienia.zloz(dane, ip, adres_strony))
+    except kontakt.NiepoprawneWyzwanie as blad:
+        return _json({"ok": False, "kod": "challenge", "komunikat": str(blad)}, 400)
+    except kontakt.SpamRequest:
+        return _json({"ok": False, "komunikat": "Nie udało się złożyć zamówienia."}, 400)
+    except zamowienia.NiepoprawneZamowienie as blad:
+        odpowiedz = {"ok": False, "komunikat": blad.komunikat}
+        if blad.pole:
+            odpowiedz["pole"] = blad.pole
+        if blad.pozycje_niedostepne:
+            odpowiedz["pozycje_niedostepne"] = blad.pozycje_niedostepne
+        return _json(odpowiedz, 400)
+    except zamowienia.PrzekroczonyLimit:
+        return _json({"ok": False, "komunikat": (
+            "Za dużo zamówień w krótkim czasie. Spróbuj za kilka minut albo zadzwoń: "
+            f"{zamowienia.SPRZEDAWCA_TELEFON}.")}, 429)
+    except (kontakt.BrakKonfiguracji, kontakt.BladWysylki, zamowienia.PrzelewNiedostepny):
+        return _json({"ok": False, "komunikat": NIEDOSTEPNE_ZAMOWIENIA}, 503)
 
 
 @app.route("/tools/panel/api/<akcja>", methods=["GET", "POST"])

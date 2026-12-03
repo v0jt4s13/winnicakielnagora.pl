@@ -239,25 +239,20 @@ def _smtp_config() -> dict:
     }
 
 
-def wyslij(dane: dict) -> None:
-    """Wysyla wiadomosc bez zapisywania jej na dysku ani w bazie."""
+def wyslij_wiadomosc(do: str, temat: str, tresc: str, reply_to: str | None = None) -> None:
+    """Wysyla jedna wiadomosc tekstowa przez SMTP z konfiguracji formularza.
+
+    Wspolne dla formularza kontaktowego i zamowien (SPEC-011). Nic nie zapisuje na dysku.
+    Rzuca BrakKonfiguracji (brak SMTP) albo BladWysylki (serwer nie przyjal wiadomosci).
+    """
     config = _smtp_config()
     wiadomosc = EmailMessage()
-    wiadomosc["Subject"] = "Wiadomosc z formularza kontaktowego Winnicy Kielna Gora"
+    wiadomosc["Subject"] = temat
     wiadomosc["From"] = config["sender"]
-    wiadomosc["To"] = config["recipient"]
-    wiadomosc["Reply-To"] = dane["email"]
-    wiadomosc.set_content(
-        "Imie i nazwisko: {name}\n"
-        "E-mail: {email}\n"
-        "Telefon: {phone}\n\n"
-        "Wiadomosc:\n{message}\n".format(
-            name=dane["name"],
-            email=dane["email"],
-            phone=dane["phone"] or "(nie podano)",
-            message=dane["message"],
-        )
-    )
+    wiadomosc["To"] = do
+    if reply_to:
+        wiadomosc["Reply-To"] = reply_to
+    wiadomosc.set_content(tresc)
 
     try:
         if config["ssl"]:
@@ -278,3 +273,26 @@ def wyslij(dane: dict) -> None:
                 smtp.send_message(wiadomosc)
     except (OSError, smtplib.SMTPException) as blad:
         raise BladWysylki("Nie udalo sie wyslac wiadomosci") from blad
+
+
+def odbiorca() -> str:
+    """Adres winnicy z konfiguracji SMTP (CONTACT_TO); rzuca BrakKonfiguracji."""
+    return _smtp_config()["recipient"]
+
+
+def wyslij(dane: dict) -> None:
+    """Wysyla wiadomosc bez zapisywania jej na dysku ani w bazie."""
+    wyslij_wiadomosc(
+        odbiorca(),
+        "Wiadomosc z formularza kontaktowego Winnicy Kielna Gora",
+        "Imie i nazwisko: {name}\n"
+        "E-mail: {email}\n"
+        "Telefon: {phone}\n\n"
+        "Wiadomosc:\n{message}\n".format(
+            name=dane["name"],
+            email=dane["email"],
+            phone=dane["phone"] or "(nie podano)",
+            message=dane["message"],
+        ),
+        reply_to=dane["email"],
+    )
