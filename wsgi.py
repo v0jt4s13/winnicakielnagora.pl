@@ -367,8 +367,13 @@ def formularz_kontaktowy():
 
 # --- zamowienia z odbiorem osobistym (SPEC-011) -------------------------------
 # Cienkie trasy: cala logika, ceny i maile w zamowienia.py (GUARDRAILS granica #3).
-NIEDOSTEPNE_ZAMOWIENIA = (f"Zamówienia są chwilowo niedostępne. Zadzwoń: "
-                          f"{zamowienia.SPRZEDAWCA_TELEFON} albo spróbuj później.")
+def _telefon_winnicy() -> str:
+    """Telefon z danych sprzedawcy (panel, SPEC-012) — czytany przy kazdym zadaniu."""
+    return sprzedawca.wczytaj()["telefon"]
+
+
+def _niedostepne_zamowienia() -> str:
+    return f"Zamówienia są chwilowo niedostępne. Zadzwoń: {_telefon_winnicy()} albo spróbuj później."
 
 
 @app.route("/api/zamowienie/opcje")
@@ -401,9 +406,9 @@ def zamowienie():
     except zamowienia.PrzekroczonyLimit:
         return _json({"ok": False, "komunikat": (
             "Za dużo zamówień w krótkim czasie. Spróbuj za kilka minut albo zadzwoń: "
-            f"{zamowienia.SPRZEDAWCA_TELEFON}.")}, 429)
+            f"{_telefon_winnicy()}.")}, 429)
     except (kontakt.BrakKonfiguracji, kontakt.BladWysylki, zamowienia.PrzelewNiedostepny):
-        return _json({"ok": False, "komunikat": NIEDOSTEPNE_ZAMOWIENIA}, 503)
+        return _json({"ok": False, "komunikat": _niedostepne_zamowienia()}, 503)
 
 
 @app.route("/tools/panel/api/<akcja>", methods=["GET", "POST"])

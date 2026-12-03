@@ -384,6 +384,8 @@ def sprawdz_zamowienie() -> int:
     sprawdz("opcje: JSON z kluczem przelew", "przelew" in json.loads(odp.tresc))
 
     oryginalne = wsgi.zamowienia.zloz
+    oryginalny_sprzedawca = wsgi.sprzedawca.wczytaj
+    wsgi.sprzedawca.wczytaj = lambda: {**wsgi.sprzedawca.DOMYSLNE, "telefon": "+48 600 100 200"}
     przekazane = {}
 
     def atrapa_ok(dane, ip, adres):
@@ -414,6 +416,12 @@ def sprawdz_zamowienie() -> int:
             sprawdz(f"{opis}: {kod}", odp.kod == kod and tresc["ok"] is False)
             if opis == "wyzwanie":
                 sprawdz("wyzwanie: kod challenge", tresc.get("kod") == "challenge")
+            if opis == "brak SMTP":
+                sprawdz("503: telefon z danych sprzedawcy (panel)",
+                        "+48 600 100 200" in tresc["komunikat"])
+            if opis == "limit":
+                sprawdz("429: telefon z danych sprzedawcy (panel)",
+                        "+48 600 100 200" in tresc["komunikat"])
             if opis == "walidacja":
                 sprawdz("walidacja: pole w odpowiedzi", tresc.get("pole") == "klient.email")
 
@@ -423,6 +431,7 @@ def sprawdz_zamowienie() -> int:
         sprawdz("za duze cialo: 413", wsgi.zamowienie().kod == 413)
     finally:
         wsgi.zamowienia.zloz = oryginalne
+        wsgi.sprzedawca.wczytaj = oryginalny_sprzedawca
         zadanie.content_length = None
         zadanie.get_json = lambda silent=False: None
 

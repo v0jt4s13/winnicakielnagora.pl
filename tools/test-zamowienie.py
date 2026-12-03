@@ -24,11 +24,17 @@ sys.path.insert(0, str(PROJEKT))
 
 os.environ["CONTACT_CAPTCHA_SECRET"] = "t" * 40
 os.environ["ZAMOWIENIA_DO"] = "winnica@example.invalid"
+# Dane sprzedawcy (SPEC-012) w pliku tymczasowym — testy nie dotykaja data/sprzedawca.json.
+import atexit, shutil, tempfile  # noqa: E401,E402
+_KATALOG = Path(tempfile.mkdtemp(prefix="zamowienie-test-"))
+atexit.register(shutil.rmtree, _KATALOG, ignore_errors=True)
+os.environ["SPRZEDAWCA_SCIEZKA"] = str(_KATALOG / "sprzedawca.json")
 os.environ.pop("ZAMOWIENIA_NUMER_KONTA", None)
 
 import cennik  # noqa: E402
 import kontakt  # noqa: E402
 import zamowienia  # noqa: E402
+import sprzedawca  # noqa: E402
 
 bledy = 0
 
@@ -353,12 +359,44 @@ def test_konfiguracja_i_maile() -> None:
     sprawdz("format pojemnosci 1,5 l", zamowienia.pojemnosc_tekst(1500) == "1,5 l")
 
 
+def test_dane_sprzedawcy() -> None:
+    """SPEC-012: numer konta i dane w mailu z pliku edytowanego w panelu."""
+    iban = "PL61 1090 1014 0000 0712 1981 2874"
+    plik = sprzedawca.SPRZEDAWCA
+    plik.write_text(json.dumps({**sprzedawca.DOMYSLNE, "numer_konta": iban,
+                                "telefon": "+48 600 100 200", "nazwa": "Winnica Testowa",
+                                "forma_prawna": "sp. z o.o."}), encoding="utf-8")
+    os.environ.pop("ZAMOWIENIA_NUMER_KONTA", None)
+    try:
+        sprawdz("SPEC-012: opcje z numerem z panelu, bez env", zamowienia.opcje() == {"przelew": True})
+        w = zloz(zamowienie(platnosc="przelew"))
+        klient = wyslane[1]["tresc"]
+        sprawdz("SPEC-012: przelew na numer z panelu", f"nr konta: {iban}" in klient)
+        sprawdz("SPEC-012: odbiorca przelewu = nazwa z panelu", "odbiorca: Winnica Testowa," in klient)
+        sprawdz("SPEC-012: temat z nazwa z panelu",
+                wyslane[1]["temat"] == f"Winnica Testowa — zamówienie {w['numer']}")
+        sprawdz("SPEC-012: stopka maila z danymi z panelu",
+                "Winnica Testowa (sp. z o.o.), Kielnarowa 303, 36-020 Tyczyn" in klient
+                and "tel. +48 600 100 200" in klient)
+        sprawdz("SPEC-012: adres odbioru z panelu",
+                "Odbiór osobisty w winnicy: Kielnarowa 303, 36-020 Tyczyn." in klient)
+        os.environ["ZAMOWIENIA_NUMER_KONTA"] = "99 9999"
+        zloz(zamowienie(platnosc="przelew"))
+        sprawdz("SPEC-012: numer z panelu ma pierwszenstwo przed env",
+                f"nr konta: {iban}" in wyslane[1]["tresc"])
+    finally:
+        os.environ.pop("ZAMOWIENIA_NUMER_KONTA", None)
+        plik.unlink(missing_ok=True)
+    sprawdz("SPEC-012: bez pliku i env przelew wylaczony", zamowienia.opcje() == {"przelew": False})
+
+
 def main() -> int:
     test_cennik()
     test_ceny()
     test_pozycje()
     test_walidacja()
     test_konfiguracja_i_maile()
+    test_dane_sprzedawcy()
     print(f"\n{'Wszystko OK' if not bledy else f'Bledow: {bledy}'}")
     return 1 if bledy else 0
 

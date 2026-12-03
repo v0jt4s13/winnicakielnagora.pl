@@ -20,6 +20,7 @@ from decimal import ROUND_HALF_UP, Decimal
 
 import cennik
 import kontakt
+import sprzedawca
 
 try:
     from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
@@ -30,14 +31,8 @@ try:
 except ImportError:  # pragma: no cover
     STREFA = None
 
-# Dane publiczne — sa juz na stronie i w JSON-LD (Organization).
-SPRZEDAWCA_NAZWA = "Winnica Kielna Góra"
-SPRZEDAWCA_ADRES = "Kielnarowa 303, 36-020 Tyczyn"
-SPRZEDAWCA_NIP = "6790174587"
-SPRZEDAWCA_TELEFON = "+48 788 058 533"
-SPRZEDAWCA_EMAIL = "kielnarowa303@gmail.com"
-SPRZEDAWCA = (f"{SPRZEDAWCA_NAZWA}, {SPRZEDAWCA_ADRES}, NIP {SPRZEDAWCA_NIP}, "
-              f"tel. {SPRZEDAWCA_TELEFON}, {SPRZEDAWCA_EMAIL}")
+# Dane sprzedawcy (nazwa, adres, NIP, telefon, numer konta) edytuje Wlasciciel w panelu —
+# czytane przy kazdym zamowieniu z `sprzedawca.wczytaj()` (SPEC-012).
 
 MAX_POZYCJI = 20
 MAX_ILOSC = 99
@@ -65,9 +60,7 @@ ETYKIETY = {
 }
 
 _EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
-_TELEFON_RE = re.compile(r"^[0-9 +()\-]+$")
 _KOD_POCZTOWY_RE = re.compile(r"^\d{2}-\d{3}$")
-_WAGI_NIP = (6, 5, 7, 2, 3, 4, 5, 6, 7)
 GROSZ = Decimal("0.01")
 
 
@@ -95,7 +88,8 @@ class PrzelewNiedostepny(RuntimeError):
 # --- konfiguracja ------------------------------------------------------------
 
 def numer_konta() -> str:
-    return os.environ.get("ZAMOWIENIA_NUMER_KONTA", "").strip()
+    """Numer z panelu; zapasowo ZAMOWIENIA_NUMER_KONTA (SPEC-012)."""
+    return sprzedawca.numer_konta()
 
 
 def odbiorca_zamowien() -> str:
@@ -129,19 +123,8 @@ def _tekst(wartosc, pole: str, limit: int, wymagane: bool = True,
     return wartosc.replace("\r\n", "\n").replace("\r", "\n")
 
 
-def nip_poprawny(nip) -> str | None:
-    """Zwraca 10 cyfr NIP-u albo None. Dopuszcza prefiks PL, spacje i myslniki."""
-    if not isinstance(nip, str):
-        return None
-    cyfry = re.sub(r"[\s-]", "", nip.strip())
-    if cyfry[:2].upper() == "PL":
-        cyfry = cyfry[2:]
-    if not re.fullmatch(r"\d{10}", cyfry):
-        return None
-    kontrolna = sum(int(c) * w for c, w in zip(cyfry, _WAGI_NIP)) % 11
-    if kontrolna == 10 or kontrolna != int(cyfry[9]):
-        return None
-    return cyfry
+# Walidatory wspolne z danymi sprzedawcy mieszkaja w sprzedawca.py (bez cyklu importow).
+nip_poprawny = sprzedawca.nip_poprawny
 
 
 def _pozycje(surowe) -> dict[str, int]:
@@ -180,7 +163,7 @@ def waliduj(dane) -> dict:
     if not _EMAIL_RE.fullmatch(email):
         raise NiepoprawneZamowienie("Podaj prawidłowy adres e-mail.", "klient.email")
     telefon = _tekst(klient.get("telefon"), "klient.telefon", 40)
-    if not _TELEFON_RE.fullmatch(telefon) or sum(c.isdigit() for c in telefon) < 9:
+    if not sprzedawca.telefon_poprawny(telefon):
         raise NiepoprawneZamowienie("Podaj numer telefonu (min. 9 cyfr).", "klient.telefon")
 
     termin = _tekst(dane.get("termin"), "termin", 200, wymagane=False)
@@ -404,26 +387,27 @@ def tresc_klient(zam: dict, z: dict, nr: str, adres_strony: str) -> tuple[str, s
     """Z danych klienta wstawiamy tylko imie (obciete) — formularz nie moze sluzyc do
     wysylania wlasnych tresci na cudze adresy (SPEC-011, sekcja 5.4)."""
     imie = zam["klient"]["imie"][:60]
+    d = sprzedawca.wczytaj()
     if zam["platnosc"] == "przelew":
         platnosc = (
             "Prosimy o przelew przed odbiorem:\n"
-            f"odbiorca: {SPRZEDAWCA_NAZWA}, nr konta: {numer_konta()}\n"
+            f"odbiorca: {d['nazwa']}, nr konta: {numer_konta()}\n"
             f"kwota: {kwota(z['suma'])} zł, tytuł: Zamówienie {nr}\n"
             "Towar wydamy po zaksięgowaniu wpłaty."
         )
     else:
         platnosc = "Płatność gotówką przy odbiorze."
-    temat = f"{SPRZEDAWCA_NAZWA} — zamówienie {nr}"
+    temat = f"{d['nazwa']} — zamówienie {nr}"
     tresc = (
         f"Dzień dobry {imie},\n\n"
         f"dziękujemy za zamówienie {nr}.\n\n"
         f"{_linie_tekst(z)}\n\n"
-        f"Odbiór osobisty w winnicy: {SPRZEDAWCA_ADRES}.\n"
+        f"Odbiór osobisty w winnicy: {sprzedawca.adres(d)}.\n"
         "Potwierdzimy zamówienie i uzgodnimy termin odbioru w ciągu 48 godzin.\n\n"
         f"{platnosc}\n\n"
         "Przy odbiorze poprosimy o dokument potwierdzający pełnoletność.\n"
         f"Regulamin: {adres_strony}regulamin.html\n\n"
-        f"{SPRZEDAWCA}\n"
+        f"{sprzedawca.tekst_sprzedawcy(d)}\n"
     )
     return temat, tresc
 
