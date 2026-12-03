@@ -40,9 +40,8 @@ Powiązane: `TODO.maybefuture.md` #7, #9, #38; `.ai/GUARDRAILS.md` → granica #
 
 - [x] **Płatność w etapie 1** — **gotówka przy odbiorze albo przelew przed odbiorem**, do wyboru
   klienta (Właściciel, 2026-12-03). Bez karty i bez płatności na stronie.
-- [ ] **Numer konta do przelewu** — potrzebny do maila z potwierdzeniem i regulaminu. Trzymany
-  w konfiguracji (zmienna środowiskowa albo ustawienie w panelu), **nie w repo**. Blokuje dopiero
-  implementację treści maila, nie plan.
+- [ ] **Numer konta do przelewu** — Właściciel wpisuje go sam w panelu, sekcja „Dane sprzedawcy”
+  (SPEC-012, 2026-12-03). Puste = w formularzu zamówienia tylko gotówka.
 - [x] **Forma prawna sprzedawcy** — **uzupełni prawnik** przy przeglądzie regulaminu (2026-12-03);
   szkic zostawia w tym miejscu wyraźne pole do wypełnienia.
 - [ ] **Etap 3**: przewoźnik z usługą przewozu alkoholu i weryfikacją wieku, koszt i próg darmowej

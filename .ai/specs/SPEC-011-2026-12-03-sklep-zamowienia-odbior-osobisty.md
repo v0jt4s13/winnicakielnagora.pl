@@ -391,8 +391,8 @@ Wzór kodu: `initContactForm` (`#contact-challenge-*`); w formularzu zamówienia
 
 ### 5.4 Treść maili (tekst, UTF-8, nadawca `CONTACT_FROM`)
 
-Wspólne dane sprzedawcy — stała `SPRZEDAWCA` w `zamowienia.py` (dane publiczne, już są na stronie
-i w JSON-LD): „Winnica Kielna Góra, Kielnarowa 303, 36-020 Tyczyn, NIP 6790174587,
+Wspólne dane sprzedawcy — od SPEC-012 edytowane w panelu (`sprzedawca.wczytaj()`,
+`sprzedawca.tekst_sprzedawcy()`); wcześniej stała `SPRZEDAWCA` w `zamowienia.py`. Wartości startowe: „Winnica Kielna Góra, Kielnarowa 303, 36-020 Tyczyn, NIP 6790174587,
 tel. +48 788 058 533, kielnarowa303@gmail.com”.
 
 **Do winnicy** — `To: ZAMOWIENIA_DO || CONTACT_TO`, `Reply-To: e-mail klienta`,
@@ -560,7 +560,7 @@ Repo ma `KOSZYK_WLACZONY = false` i cennik bez `sprzedaz_online`, więc do podgl
 | Nazwa | Gdzie | Znaczenie |
 |---|---|---|
 | `KOSZYK_WLACZONY` | `assets/js/main.js` | `false` do startu (sekcja 8) |
-| `ZAMOWIENIA_NUMER_KONTA` | env (produkcja) | Numer konta w mailu; brak → przelew niedostępny |
+| `ZAMOWIENIA_NUMER_KONTA` | env (produkcja) | Zapas: numer konta, gdy pole w panelu („Dane sprzedawcy”, SPEC-012) jest puste; oba puste → przelew niedostępny |
 | `ZAMOWIENIA_DO` | env, opcjonalnie | Odbiorca maili zamówień; domyślnie `CONTACT_TO` |
 | `CONTACT_*`, `CONTACT_CAPTCHA_SECRET` | env / panel | bez zmian, współdzielone z kontaktem |
 
@@ -674,6 +674,7 @@ T10 → T11 → T12 → T13 → T14 → T15 (front) → T16 → T17 → T18 → 
 ## Changelog
 
 ### 2026-12-03
+- Dane sprzedawcy i numer konta z panelu (SPEC-012) zamiast stałych i samego env.
 - Faktura: adres rozbity na `adres` (ulica i numer), `kod_pocztowy` i `miejscowosc` — wszystkie wymagane.
 - `KOSZYK_WLACZONY = true` przed resztą checklisty startu; sprzedaż bramkowana flagą `sprzedaz_online` w panelu.
 - Implementation Checklist rozbita na zadania T1–T20 z zależnościami.

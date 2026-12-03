@@ -62,7 +62,7 @@ spacjach i zamienia na `Environment=` w unicie systemd, więc **żadna wartość
 spacji**).
 
 ```bash
-EXTRA_SYSTEMD_ENV='PYTHONDONTWRITEBYTECODE=1 CENNIK_SCIEZKA=/opt/apps/app_winnicakielnagora.pl/dane/wina.json WYDARZENIA_SCIEZKA=/opt/apps/app_winnicakielnagora.pl/dane/wydarzenia.json PANEL_UZYTKOWNIK=wlasciciel PANEL_HASLO_HASH=WKLEJ_HASH CONTACT_CAPTCHA_SECRET=WKLEJ_DLUGI_SEKRET CONTACT_SMTP_HOST=smtp.example CONTACT_SMTP_PORT=587 CONTACT_SMTP_USER=WKLEJ_UZYTKOWNIKA CONTACT_SMTP_PASSWORD=WKLEJ_HASLO CONTACT_SMTP_SSL=0 CONTACT_FROM=kontakt@example CONTACT_TO=odbiorca@example'
+EXTRA_SYSTEMD_ENV='PYTHONDONTWRITEBYTECODE=1 CENNIK_SCIEZKA=/opt/apps/app_winnicakielnagora.pl/dane/wina.json WYDARZENIA_SCIEZKA=/opt/apps/app_winnicakielnagora.pl/dane/wydarzenia.json SPRZEDAWCA_SCIEZKA=/opt/apps/app_winnicakielnagora.pl/dane/sprzedawca.json PANEL_UZYTKOWNIK=wlasciciel PANEL_HASLO_HASH=WKLEJ_HASH CONTACT_CAPTCHA_SECRET=WKLEJ_DLUGI_SEKRET CONTACT_SMTP_HOST=smtp.example CONTACT_SMTP_PORT=587 CONTACT_SMTP_USER=WKLEJ_UZYTKOWNIKA CONTACT_SMTP_PASSWORD=WKLEJ_HASLO CONTACT_SMTP_SSL=0 CONTACT_FROM=kontakt@example CONTACT_TO=odbiorca@example'
 ```
 
 > **Wartości nie mogą zawierać spacji.** Skrypt dzieli `EXTRA_SYSTEMD_ENV` po spacjach, więc
@@ -98,6 +98,11 @@ Uwagi:
   Sprawdzenie: `/zdrowie` → pole `"wydarzenia"` musi wskazywać `…/dane/wydarzenia.json`,
   tak jak `"cennik"` wskazuje `…/dane/wina.json`.
 
+- `SPRZEDAWCA_SCIEZKA` — dane sprzedawcy edytowane w panelu (SPEC-012: nazwa, adres, NIP,
+  telefon, numer konta do przelewu), ten sam katalog `dane/`. Plik powstaje sam przy pierwszym
+  odczycie (kopia `data/sprzedawca.json`). **Bez tej zmiennej** panel zapisuje do katalogu
+  z gitem i kolejne wdrożenie nadpisze dane. Numer konta wpisany w panelu ma pierwszeństwo
+  przed `ZAMOWIENIA_NUMER_KONTA` (ta zostaje jako zapas).
 - Hash generuje `python3 tools/panel/haslo.py`. **Hasła nie zapisuj nigdzie** — do konfiguracji
   trafia wyłącznie hash.
 - Bez `PANEL_UZYTKOWNIK` i `PANEL_HASLO_HASH` panel na produkcji nie istnieje (404). To celowe.

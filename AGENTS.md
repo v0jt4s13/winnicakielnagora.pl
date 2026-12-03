@@ -240,11 +240,12 @@ odmiany-winogron.html     # „Odmiany winogron”: karty odmian, linki do wina/
 wsgi.py                   # Flask: statyki, API cennika/wydarzen/kontaktu, panel, kadr hero
 kontakt.py               # walidacja wyzwania i wysylka formularza przez SMTP (wyslij_wiadomosc)
 zamowienia.py             # zamowienia z odbiorem osobistym: walidacja, ceny z cennika, maile (SPEC-011)
+sprzedawca.py             # dane sprzedawcy z panelu: odczyt, walidacja, zapis, podstawienie w regulaminie (SPEC-012)
 regulamin.html            # SZKIC regulaminu (noindex, 404 publicznie do startu — SPEC-011 sekcja 8)
 polityka-prywatnosci.html # SZKIC polityki prywatnosci (jw.)
 cennik.py                 # dane cennika — odczyt, walidacja, zapis atomowy (CENNIK_SCIEZKA)
 wydarzenia.py             # dane wydarzeń — jw. + filtr widoczności (WYDARZENIA_SCIEZKA)
-data/                     # wersje STARTOWE wina.json i wydarzenia.json; żywe pliki leżą poza repo
+data/                     # wersje STARTOWE wina.json, wydarzenia.json, sprzedawca.json; żywe pliki leżą poza repo
 wina/                     # strony odmian, po jednym pliku HTML na odmianę
 assets/
   css/style.css           # prebudowany bundle Tailwind (zminifikowany, 1 linia) — NIE edytować ręcznie
@@ -549,6 +550,7 @@ treści i numery natychmiast kłamią. Zawsze kotwica: `id`, nazwa klasy, nazwa 
 | Testy | `tools/test-*.py` — routing, wydarzenia, ścieżka cennika, uwierzytelnianie panelu, serwowanie na prawdziwym Flasku, zamówienia (`test-zamowienie.py`); `node tools/test-produkty.js` — ceny i VAT |
 | Noclegi | `index.html` `#noclegi`: karuzela `#pokoje-karuzela` (SPEC-010, `initPokojeKaruzela()`), potem `.pokoje-oferta` — karty pokoju, „Kuchnia i jadalnia", „Dla wszystkich gości", „W okolicy" i formularz Booking. Style: `.pokoje-*` / `.pokoj-*` w `custom.css`. Wartości w prezentacji pokoi są przykładowe — patrz `TODO.md` #37 |
 | Ikony | `<symbol id="icon-…">` w ukrytym `<svg>` na początku `<body>`, użycie `<use href="#icon-…">` — `grep -n '<symbol' index.html` |
+| Dane sprzedawcy | `sprzedawca.py` (plik `SPRZEDAWCA_SCIEZKA`); panel: sekcja „Dane sprzedawcy” (`#formularz-sprzedawca`, akcje `sprzedawca-wczytaj`/`-zapisz`); użycie: maile zamówień, znaczniki `data-sprzedawca` w `regulamin.html`/`polityka-prywatnosci.html` podstawiane w `wsgi._oddaj`. Stopka/Kontakt/JSON-LD — statyczne. Spec SPEC-012 |
 | Koszyk i zamówienie | `assets/js/main.js` — `cart` (Map id→ilość), `renderCart`, `initCart`, `initZamowienie`; markup na `sklep.html` (`#cart-panel`, `#zamowienie`); serwer `zamowienia.py`; spec SPEC-011 |
 | Motywy | `assets/js/main.js` — obiekt `themeStyles` na górze pliku + `setTheme` / `initStyleSwitcher` |
 | Filtry sklepu | `assets/js/main.js` — `function initFilters` (kategoria, zakres cen 0–100, „tylko promocje") |
