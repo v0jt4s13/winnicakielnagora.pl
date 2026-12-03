@@ -28,7 +28,16 @@ i rozjechała się po cichu — ten standard istnieje właśnie po to.
 
 `id` (unikalny, klucz koszyka) · `nazwa` · `kategoria` · `pojemnosc_ml` ·
 `cena_brutto` · `rabat_procent` · `dostepne` · `opis` · `zdjecie`.
-Opcjonalne: `rocznik`, `alkohol` (pomijane dla soków), `zdjecie_sklep`, `rodzaj`, `odmiany_slug`.
+Opcjonalne: `rocznik`, `alkohol` (pomijane dla soków), `zdjecie_sklep`, `rodzaj`, `odmiany_slug`,
+`stawka_vat`, `sprzedaz_online` (SPEC-011).
+
+- `stawka_vat` — ułamek `0 ≤ x < 1` (np. `0.05`), maks. 4 miejsca; stawka zawarta w `cena_brutto`
+  tej pozycji. Brak = stawka pliku (`stawka_vat` na górze). Panel pokazuje ją w procentach.
+- `sprzedaz_online` — `true` = karta ma „Dodaj” i pozycję można zamówić (przy włączonym koszyku).
+  Brak = `false`. Nie zapisuj `false` — panel usuwa klucz.
+- **VAT koszyka/zamówienia**: wartość pozycji `round(cena × ilość, 2)`; VAT liczony od sumy brutto
+  każdej stawki osobno (`B − B/(1+s)`, do grosza, połowa w górę), potem sumowany. Ta sama reguła
+  w `Produkty.podsumujKoszyk` i `zamowienia.podsumuj` — przykłady w obu testach muszą się zgadzać.
 
 Karta pokazuje pod nazwą podpis z `Produkty.opisPodtytul()`: rocznik, alkohol, pojemność —
 np. `2024 • 12.0% alk. • 750 ml`. Pojemność od 1000 ml jest podawana w litrach z przecinkiem

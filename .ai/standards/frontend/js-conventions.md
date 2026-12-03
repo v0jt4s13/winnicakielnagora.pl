@@ -39,19 +39,20 @@ document.addEventListener("DOMContentLoaded", () => {
   ```
 - **Optional chaining na każdym elemencie DOM** (`el?.addEventListener`, `qs("#x")?.classList`).
   Strona ma jeden HTML, ale funkcje muszą przeżyć usunięcie sekcji z markupu.
-- **Stan tylko w pamięci**: koszyk to `const cart = new Map()`. Do `localStorage` idzie wyłącznie
-  wybrany motyw (klucz `winery-style`). Nie dokładaj tam nic bez ustalenia z Właścicielem.
-- **Dane czytaj z `dataset`**, nie z tekstu w DOM — źródłem prawdy o produkcie są atrybuty
-  `data-*` na karcie (patrz `content/product-card`).
+- **`localStorage` tylko za zgodą Właściciela.** Dziś trzy klucze: `winery-style` (motyw),
+  `winnica-age-verified` (bramka wieku) i `winnica-koszyk` (koszyk: `{v:1, pozycje:{id: ilość}}`,
+  SPEC-011). Bez cen i danych osobowych; nieczytelny zapis = pusty stan.
+- **Dane produktu bierz z cennika** (`winoWgId(id)`), nie z tekstu ani `data-price` w DOM —
+  karta niesie tylko `data-id`; ceny w koszyku liczy `Produkty.policzCeny` / `podsumujKoszyk`.
 - **Ceny formatuj przez `Produkty.formatujCene()`** — jedyna funkcja formatująca kwoty
   w projekcie, używana zarówno przez sklep, koszyk, jak i panel. Nie pisz `toFixed(2) + " zł"`
   i nie dokładaj drugiej takiej funkcji w `main.js`.
 
-## Wyjątek: `alert()`
+## Bez `alert()` / `confirm()`
 
-`initCart` (przycisk płatności) i `initContactForm` używają `alert()` jako świadomej zaślepki
-demo. **Nie rozszerzaj tego wzorca** i pamiętaj, że `alert()` zawiesza automatyzację przeglądarki
-— tych dwóch przycisków nie klikaj przez Chrome MCP.
+Komunikaty zawsze inline (`ustawKomunikat(element, tekst, blad)`). `alert()` zawiesza
+automatyzację przeglądarki; od SPEC-011 nie ma go nigdzie w `main.js`. Wyzwanie antyspamowe
+formularzy: `utworzWyzwanie({ options, target, message })` — wspólne dla kontaktu i zamówienia.
 
 ## Why
 

@@ -664,7 +664,7 @@ T10 → T11 → T12 → T13 → T14 → T15 (front) → T16 → T17 → T18 → 
 - [x] T15 `custom.css`
 - [x] T16 `regulamin.html`
 - [x] T17 `polityka-prywatnosci.html`
-- [ ] T18 Dokumentacja
+- [x] T18 Dokumentacja
 - [ ] T19 Weryfikacja
 - [ ] T20 Start (po prawniku)
 

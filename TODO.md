@@ -79,7 +79,9 @@ scalanie pól po stronie serwera (wymagałoby przebudowy zapisu z całego pliku 
 pojedynczej pozycji). Żadne z nich nie jest pilne — sam wypadek (cicha utrata danych) już
 nie może się powtórzyć.
 
-### 40. Brak ikony `icon-sprout` w wyzwaniu formularza kontaktowego
+### 40. ~~Brak ikony `icon-sprout` w wyzwaniu formularza kontaktowego~~ — ZROBIONE 2026-12-03
+
+Symbol dodany do `index.html` i `sklep.html` (SPEC-011, T11). Do przeniesienia do `TODONE.md`.
 
 Wykryte 2026-12-03 przy SPEC-011. `kontakt.IKONY` zawiera `"sprout"`, a żadna strona nie ma
 `<symbol id="icon-sprout">` — gdy wyzwanie wylosuje tę ikonę (jako wzór albo opcję), przycisk
