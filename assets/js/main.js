@@ -1041,14 +1041,18 @@ function initCart() {
 
   // Karty produktów powstają dopiero po wczytaniu cennika i mogą zostać
   // przerenderowane, więc nasłuch wisi na kontenerze, nie na przyciskach.
-  qs("#lista-produktow")?.addEventListener("click", (e) => {
+  // To samo dla bloku „Wina z tej odmiany” na wina/*.html (SPEC-013, D4) — przycisk niesie
+  // własne data-id, bo wiersz oferty nie jest kartą produktu.
+  const dodaj = (e) => {
     const btn = e.target.closest("[data-add-to-cart]");
-    const id = btn?.closest(".product-card")?.dataset.id;
+    const id = btn?.dataset.id || btn?.closest(".product-card")?.dataset.id;
     if (!id || !sprzedawana(winoWgId(id))) return;
     komunikatKoszyka([]);
     zmienKoszyk(id, 1);
     openCart();
-  });
+  };
+  qs("#lista-produktow")?.addEventListener("click", dodaj);
+  qs("#oferta-odmiany")?.addEventListener("click", dodaj);
   // Zawartość z localStorage i render robi zaladujKoszyk() — po wczytaniu cennika (SPEC-013).
 }
 
@@ -1359,13 +1363,16 @@ async function initWineOffer() {
       const cena = wino.dostepne === false
         ? '<span class="text-muted-foreground">chwilowo niedostępne</span>'
         : `<span class="text-xl font-bold text-ring">${Produkty.formatujCene(ceny.brutto)}</span>`;
+      const przycisk = sprzedawana(wino)
+        ? `<button type="button" class="btn-primary inline-flex items-center gap-2" data-add-to-cart data-id="${Produkty.escape(wino.id)}"><svg class="w-4 h-4"><use href="#icon-cart"></use></svg>Dodaj</button>`
+        : "";
       return `
           <div class="flex flex-wrap items-center justify-between gap-4 border-b border-border py-4 last:border-0">
             <div>
               <p class="font-semibold">${Produkty.escape(wino.nazwa)}</p>
               <p class="text-sm text-muted-foreground">${Produkty.escape(opis)}</p>
             </div>
-            <div class="flex items-center gap-4">${cena}</div>
+            <div class="flex items-center gap-4">${cena}${przycisk}</div>
           </div>`;
     })
     .join("");
