@@ -135,7 +135,7 @@ przed kodem. Do rozstrzygnięcia w planie: wczytanie cennika na stronach bez lis
 (`main.js` robi to dziś tylko przy `#lista-produktow`), kopia markupu panelu i formularza
 w 14 plikach vs. wstawianie go z JS, przycisk „Dodaj” w bloku `#oferta-odmiany` na `wina/*.html`.
 
-- [ ] Plan / aktualizacja SPEC-011 (P2) z user stories
+- [x] Plan: `.ai/specs/SPEC-013-2026-12-03-koszyk-na-wszystkich-stronach.md` (2026-12-03)
 - [ ] Implementacja i testy
 - [ ] Przegląd w przeglądarce
 
