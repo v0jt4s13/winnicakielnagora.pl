@@ -948,7 +948,9 @@ body.cart-open #cart-panel {
 /* Zamówienie z odbiorem osobistym w panelu koszyka (SPEC-011) */
 .zamowienie {
   flex: 1;
+  min-width: 0;
   overflow-y: auto;
+  overflow-x: hidden;
   padding: 1.5rem;
   display: flex;
   flex-direction: column;
@@ -983,7 +985,8 @@ body.cart-open #cart-panel {
   font-weight: 500;
 }
 
-.zamowienie-pole input,
+/* Tylko pola tekstowe — radio i checkbox w .zamowienie-wybor mają własny, naturalny rozmiar. */
+.zamowienie-pole input:not([type="radio"]):not([type="checkbox"]),
 .zamowienie-pole textarea {
   width: 100%;
   min-height: 2.75rem;
@@ -1013,9 +1016,20 @@ body.cart-open #cart-panel {
 }
 
 .zamowienie-wybor input {
-  margin-top: 0.2rem;
+  width: 1rem;
+  height: 1rem;
+  margin: 0.15rem 0 0;
   flex-shrink: 0;
   accent-color: hsl(var(--primary));
+}
+
+.zamowienie-wybor span {
+  flex: 1;
+  min-width: 0;
+}
+
+fieldset.zamowienie-pole .zamowienie-wybor {
+  font-weight: 400;
 }
 
 .zamowienie-wybor a {
