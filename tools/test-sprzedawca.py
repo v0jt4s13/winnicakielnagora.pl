@@ -229,11 +229,31 @@ def test_uzycie() -> None:
                '<span data-sprzedawca="nip">6790174587</span>.')
 
 
+def test_obsluga_panelu() -> None:
+    zapisz_plik("{zly")
+    kod, cialo = s.obsluz_wczytaj()
+    sprawdz("panel: uszkodzony plik -> 500 z komunikatem", kod == 500 and "błąd składni" in cialo["komunikat"])
+    zapisz_plik({"nazwa": "X"})
+    kod, cialo = s.obsluz_wczytaj()
+    sprawdz("panel: wczytaj uzupelnia brakujace pola",
+            kod == 200 and cialo["dane"]["nazwa"] == "X" and cialo["dane"]["nip"] == s.DOMYSLNE["nip"])
+    sprawdz("panel: zapisz nieczytelne -> 400", s.obsluz_zapisz("x")[0] == 400)
+    kod, cialo = s.obsluz_zapisz({"wersja": s.wersja_pliku(), "dane": {**s.DOMYSLNE, "kod_pocztowy": "1"}})
+    sprawdz("panel: blad walidacji -> 400 z bledy", kod == 400 and cialo["bledy"][0]["pole"] == "kod_pocztowy")
+    kod, cialo = s.obsluz_zapisz({"wersja": "stara", "bazowe_dane": {}, "dane": dict(s.DOMYSLNE)})
+    sprawdz("panel: konflikt -> 409", kod == 409 and cialo["konflikt"] is True)
+    kod, cialo = s.obsluz_zapisz({"wersja": s.wersja_pliku(),
+                                  "dane": {**s.DOMYSLNE, "nip": "PL 679-017-45-87"}})
+    sprawdz("panel: zapis -> 200 z danymi znormalizowanymi",
+            kod == 200 and cialo["dane"]["nip"] == "6790174587" and cialo["wersja"] == s.wersja_pliku())
+
+
 def main() -> int:
     test_odczyt()
     test_walidacja()
     test_zapis()
     test_uzycie()
+    test_obsluga_panelu()
     print(f"\n{'Wszystko OK' if not bledy else f'Bledow: {bledy}'}")
     return 1 if bledy else 0
 

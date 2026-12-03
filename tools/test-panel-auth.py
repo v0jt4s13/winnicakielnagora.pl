@@ -61,6 +61,7 @@ os.environ["PANEL_HASLO_HASH"] = (
 KATALOG_TYMCZASOWY = Path(tempfile.mkdtemp(prefix="panel-auth-test-"))
 os.environ["CENNIK_SCIEZKA"] = str(KATALOG_TYMCZASOWY / "wina.json")
 os.environ["WYDARZENIA_SCIEZKA"] = str(KATALOG_TYMCZASOWY / "wydarzenia.json")
+os.environ["SPRZEDAWCA_SCIEZKA"] = str(KATALOG_TYMCZASOWY / "sprzedawca.json")
 atexit.register(shutil.rmtree, KATALOG_TYMCZASOWY, ignore_errors=True)
 
 sys.path.insert(0, str(PROJEKT))
@@ -97,7 +98,7 @@ def main() -> int:
     wsgi.request.authorization = None
     sprawdz("bez logowania: 401 na plik panelu", kod(wsgi.panel_pliki("panel.html")) == 401)
     sprawdz("bez logowania: 401 na API", kod(wsgi.panel_api("wczytaj")) == 401)
-    for akcja in ("galeria-wgraj", "galeria-usun"):
+    for akcja in ("galeria-wgraj", "galeria-usun", "sprzedawca-wczytaj", "sprzedawca-zapisz"):
         sprawdz(f"bez logowania: 401 na {akcja}", kod(wsgi.panel_api(akcja)) == 401)
     sprawdz("401 niesie naglowek WWW-Authenticate",
             "WWW-Authenticate" in wsgi.panel_pliki("panel.html").headers)
@@ -130,6 +131,35 @@ def main() -> int:
     for plik in ("serwer.py", "haslo.py", "README.md", "../../wsgi.py", "../../pytania-sklep.html",
                  "index.html", "TODO-sklep.md"):
         sprawdz(f"po zalogowaniu {plik} nadal 404", kod(wsgi.panel_pliki(plik)) == 404)
+
+    # Dane sprzedawcy (SPEC-012): odczyt i zapis przez panel, plik w katalogu tymczasowym.
+    wsgi.request.method = "GET"
+    odp = wsgi.panel_api("sprzedawca-wczytaj")
+    tresc_sprzedawcy = json.loads(tresc(odp))
+    sprawdz("sprzedawca-wczytaj: 200 z dane i wersja",
+            kod(odp) == 200 and {"dane", "wersja"} <= set(tresc_sprzedawcy))
+    wsgi.request.method = "POST"
+    dane_sprzedawcy = dict(tresc_sprzedawcy["dane"], telefon="+48 600 100 200")
+    wsgi.request.get_json = lambda silent=False: {
+        "wersja": tresc_sprzedawcy["wersja"], "bazowe_dane": tresc_sprzedawcy["dane"],
+        "dane": dane_sprzedawcy}
+    odp = wsgi.panel_api("sprzedawca-zapisz")
+    sprawdz("sprzedawca-zapisz: 200", kod(odp) == 200 and json.loads(tresc(odp))["ok"] is True)
+    sprawdz("sprzedawca-zapisz: plik poza repo zmieniony",
+            wsgi.sprzedawca.wczytaj()["telefon"] == "+48 600 100 200")
+    odp = wsgi.panel_api("sprzedawca-zapisz")  # ta sama, juz nieaktualna wersja
+    sprawdz("sprzedawca-zapisz: stara wersja -> 409",
+            kod(odp) == 409 and json.loads(tresc(odp)).get("konflikt") is True)
+    wsgi.request.get_json = lambda silent=False: {
+        "wersja": wsgi.sprzedawca.wersja_pliku(), "dane": dict(dane_sprzedawcy, nip="123")}
+    odp = wsgi.panel_api("sprzedawca-zapisz")
+    sprawdz("sprzedawca-zapisz: zly NIP -> 400 z bledy",
+            kod(odp) == 400 and json.loads(tresc(odp))["bledy"][0]["pole"] == "nip")
+    sprawdz("plik sprzedawcy w repo nietkniety",
+            json.loads((PROJEKT / "data" / "sprzedawca.json").read_text(encoding="utf-8"))["telefon"]
+            == "+48 788 058 533")
+    wsgi.request.method = "GET"
+    wsgi.request.get_json = lambda silent=False: None
 
     odp = wsgi.panel_api("wczytaj")
     sprawdz("API wczytaj zwraca cennik", kod(odp) == 200 and "cennik" in json.loads(tresc(odp)))

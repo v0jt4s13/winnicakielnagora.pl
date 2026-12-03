@@ -12,6 +12,7 @@ from flask import Flask, Response, request, send_from_directory
 import cennik
 import galeria
 import kontakt
+import sprzedawca
 import wydarzenia
 import zamowienia
 import o_nas_galeria
@@ -595,6 +596,15 @@ def panel_api(akcja: str):
                           "Check if the directory exists and if the app user has write access."}, 500)
         return _json({"ok": True, "items": len(dane.get("gallery", [])),
                       "backup": o_nas_galeria.backup_info(), "wersja": nowa_wersja})
+
+    # Dane sprzedawcy (SPEC-012) — logika w sprzedawca.py, wspolna z tools/panel/serwer.py.
+    if akcja == "sprzedawca-wczytaj" and request.method == "GET":
+        kod, cialo = sprzedawca.obsluz_wczytaj()
+        return _json(cialo, kod)
+
+    if akcja == "sprzedawca-zapisz" and request.method == "POST":
+        kod, cialo = sprzedawca.obsluz_zapisz(request.get_json(silent=True))
+        return _json(cialo, kod)
 
     if akcja == "smtp-wczytaj" and request.method == "GET":
         # Tylko status — samych danych logowania panel nigdy nie odczytuje z powrotem.

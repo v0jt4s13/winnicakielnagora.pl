@@ -309,3 +309,37 @@ def wstaw_do_html(tresc: str, d: dict) -> str:
         return f'<{tag} data-sprzedawca="{pole}"{atrybuty}>{html.escape(wartosc)}</{tag}>'
 
     return _ZNACZNIK_RE.sub(podmien, tresc)
+
+
+# --- obsluga panelu (wspolna dla wsgi.py i tools/panel/serwer.py) -------------
+
+def obsluz_wczytaj() -> tuple[int, dict]:
+    """GET api/sprzedawca-wczytaj → (kod HTTP, cialo) — SPEC-012, sekcja 5.1."""
+    try:
+        surowe = wczytaj_surowe()
+    except json.JSONDecodeError as blad:
+        return 500, {"ok": False, "komunikat": f"sprzedawca.json ma błąd składni: {blad}"}
+    except OSError as blad:
+        return 500, {"ok": False, "komunikat": f"Nie udało się odczytać {SPRZEDAWCA}: {blad}"}
+    dane = {pole: (surowe.get(pole) if isinstance(surowe.get(pole), str) else domyslna)
+            for pole, domyslna in DOMYSLNE.items()}
+    return 200, {"dane": dane, "wersja": wersja_pliku()}
+
+
+def obsluz_zapisz(zadanie) -> tuple[int, dict]:
+    """POST api/sprzedawca-zapisz {wersja, bazowe_dane, dane} → (kod HTTP, cialo)."""
+    if not isinstance(zadanie, dict) or not isinstance(zadanie.get("dane"), dict):
+        return 400, {"ok": False, "komunikat": "Nieczytelne żądanie"}
+    dane, bledy = waliduj(zadanie["dane"])
+    if bledy:
+        return 400, {"ok": False, "bledy": bledy}
+    try:
+        nowa = zapisz_bezpiecznie(dane, str(zadanie.get("wersja", "")), zadanie.get("bazowe_dane"))
+    except KonfliktZapisu as konflikt:
+        return 409, {"ok": False, "konflikt": True,
+                     "komunikat": "Ktoś inny zapisał dane sprzedawcy, odkąd je wczytano. "
+                                  "Twoje zmiany NIE zostały zapisane.",
+                     "roznice": konflikt.roznice}
+    except OSError as blad:
+        return 500, {"ok": False, "komunikat": f"Nie udało się zapisać do {SPRZEDAWCA}: {blad}."}
+    return 200, {"ok": True, "wersja": nowa, "dane": dane}

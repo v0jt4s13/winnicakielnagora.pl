@@ -249,7 +249,10 @@ def wstaw_do_html(tresc: str, d: dict) -> str   # sekcja 6
 | `sprzedawca-wczytaj` | GET | — | `200 {"dane": wczytaj_surowe() uzupełnione o brakujące klucze z DOMYSLNE, "wersja": wersja_pliku()}`; `JSONDecodeError` → `500 {"ok": false, "komunikat": "sprzedawca.json ma błąd składni: {błąd}"}` |
 | `sprzedawca-zapisz` | POST | `{"wersja": str, "bazowe_dane": dict, "dane": dict}` | patrz niżej |
 
-Obie akcje dopisuje się w `panel_api(akcja)` tym samym wzorcem co istniejące
+Logika obu akcji jest w `sprzedawca.obsluz_wczytaj() -> (kod, cialo)` i
+`sprzedawca.obsluz_zapisz(zadanie) -> (kod, cialo)` — wspólna dla `wsgi.py` i
+`tools/panel/serwer.py` (bez kopii; GUARDRAILS granica #4). Obie akcje dopisuje się
+w `panel_api(akcja)` tym samym wzorcem co istniejące
 (`if akcja == "smtp-wczytaj" and request.method == "GET": …`, ciało przez
 `request.get_json(silent=True)`), przed końcowym „Nieznana akcja” 404.
 
@@ -429,11 +432,12 @@ w pętli wyjątków) i sprawdzić `"+48 600 100 200" in komunikat`.
 | T6 | Znaczniki w dokumentach + `_oddaj` | `regulamin.html`, `polityka-prywatnosci.html`, `wsgi.py`, `tools/test-routing.py` | T1 |
 | T7 | Dokumentacja (sekcja 9) | jw. | T1–T6 |
 
-- [x] T1 · [x] T2 · [ ] T3 · [ ] T4 · [ ] T5 · [ ] T6 · [ ] T7
+- [x] T1 · [x] T2 · [x] T3 · [ ] T4 · [ ] T5 · [ ] T6 · [ ] T7
 
 ## Changelog
 
 ### 2026-12-03
+- T3: obsługa akcji panelu w `sprzedawca.obsluz_*`, wołana przez oba serwery.
 - Druga recenzja PASS 4/5; domknięte: `wczytaj_surowe` woła `zapewnij_plik`, brakujące klucze w `waliduj`, komunikat e-maila, placeholder konta, wzorzec `panel_api`, wyzwalanie 503 w teście.
 - Uzupełnienia po recenzji spec-reviewer (NEEDS WORK 3/5): sygnatury i algorytmy (wersja,
   konflikt, różnice, IBAN, `zapewnij_plik`), etykiety pól, kierunek importów bez cyklu,

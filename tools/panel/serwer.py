@@ -30,6 +30,7 @@ import cennik  # noqa: E402  (import po ustaleniu sciezki projektu)
 import galeria  # noqa: E402
 import wydarzenia  # noqa: E402
 import o_nas_galeria  # noqa: E402
+import sprzedawca  # noqa: E402
 
 PANEL = PROJEKT / "tools" / "panel"
 CENNIK = cennik.CENNIK
@@ -262,6 +263,10 @@ class Panel(BaseHTTPRequestHandler):
                     "ok": False,
                     "komunikat": f"data/wydarzenia.json ma błąd składni: {blad}"})
 
+        if sciezka == "/api/sprzedawca-wczytaj":
+            kod, cialo = sprzedawca.obsluz_wczytaj()
+            return self._json(kod, cialo)
+
         if sciezka == "/api/galeria-wczytaj":
             return self._json(200, galeria.stan())
 
@@ -288,7 +293,8 @@ class Panel(BaseHTTPRequestHandler):
         if sciezka not in ("/api/zapisz", "/api/opisz", "/api/wydarzenia-zapisz",
                            "/api/galeria-przenies", "/api/galeria-warianty",
                            "/api/galeria-wgraj", "/api/galeria-usun",
-                           "/api/o-nas-galeria-zapisz", "/api/o-nas-galeria-dodaj-z-galerii"):
+                           "/api/o-nas-galeria-zapisz", "/api/o-nas-galeria-dodaj-z-galerii",
+                           "/api/sprzedawca-zapisz"):
             return self._json(404, {"ok": False, "komunikat": "Nieznany adres"})
         if not self._origin_ok():
             return self._json(403, {"ok": False, "komunikat": "Niedozwolone źródło żądania"})
@@ -319,6 +325,10 @@ class Panel(BaseHTTPRequestHandler):
         # Galeria i /api/opisz dostaja cialo zadania bez zmian — tylko zapisz/wydarzenia-zapisz
         # opakowuja tresc pliku w {"wersja", "bazowe_dane", "dane"} (patrz nizej).
         dane = zadanie
+
+        if sciezka == "/api/sprzedawca-zapisz":
+            kod, cialo = sprzedawca.obsluz_zapisz(zadanie)
+            return self._json(kod, cialo)
 
         if sciezka == "/api/galeria-przenies":
             try:
