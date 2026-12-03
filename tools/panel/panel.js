@@ -1794,7 +1794,134 @@ qs("#odrzuc-o-nas").addEventListener("click", async () => {
 
 qs("#dodaj-do-o-nas").addEventListener("click", potwierdzDodajDoONas);
 
+// --- dane sprzedawcy (SPEC-012) ---------------------------------------------
+// Ten sam wzorzec konfliktu co cennik: wersja z ostatniego wczytania + migawka danych
+// sprzed edycji; serwer odrzuca zapis (409), gdy ktoś inny zapisał w międzyczasie.
+
+let sprzedawcaBazowy = null;
+let wersjaSprzedawcy = null;
+
+function formularzSprzedawcy() {
+  return qs("#formularz-sprzedawca");
+}
+
+function wypelnijSprzedawce(dane) {
+  const f = formularzSprzedawcy();
+  Object.entries(dane).forEach(([pole, wartosc]) => {
+    if (f.elements[pole]) f.elements[pole].value = wartosc ?? "";
+  });
+}
+
+function zbierzSprzedawce() {
+  const f = formularzSprzedawcy();
+  return Object.fromEntries(
+    Array.from(f.elements).filter((el) => el.name).map((el) => [el.name, el.value])
+  );
+}
+
+function pokazBledySprzedawcy(bledy) {
+  const f = formularzSprzedawcy();
+  f.querySelectorAll("label").forEach((label) => {
+    label.classList.remove("niepoprawne");
+    label.querySelector(".blad-pola")?.remove();
+  });
+  const bezPola = [];
+  bledy.forEach(({ pole, komunikat }) => {
+    const label = pole ? f.elements[pole]?.closest("label") : null;
+    if (!label) {
+      bezPola.push(`${pole ? `${pole}: ` : ""}${komunikat}`);
+      return;
+    }
+    label.classList.add("niepoprawne");
+    const info = document.createElement("span");
+    info.className = "blad-pola";
+    info.textContent = komunikat;
+    label.appendChild(info);
+  });
+  return bezPola;
+}
+
+function oznaczSprzedawce(zmieniony) {
+  qs("#sprzedawca-stan").textContent = zmieniony ? "niezapisane zmiany" : "";
+}
+
+async function wczytajSprzedawce() {
+  const przycisk = qs("#zapisz-sprzedawca");
+  try {
+    const odp = await fetch("api/sprzedawca-wczytaj");
+    const wynik = await odp.json();
+    if (!odp.ok) throw new Error(wynik.komunikat || `HTTP ${odp.status}`);
+    wypelnijSprzedawce(wynik.dane);
+    sprzedawcaBazowy = JSON.parse(JSON.stringify(wynik.dane));
+    wersjaSprzedawcy = wynik.wersja;
+    pokazBledySprzedawcy([]);
+    oznaczSprzedawce(false);
+    przycisk.disabled = false;
+  } catch (blad) {
+    przycisk.disabled = true;
+    pokazKomunikat(`Nie udało się wczytać danych sprzedawcy: ${Produkty.escape(blad.message)}`, "blad");
+  }
+}
+
+formularzSprzedawcy().addEventListener("input", () => oznaczSprzedawce(true));
+
+qs("#odrzuc-sprzedawca").addEventListener("click", async () => {
+  await wczytajSprzedawce();
+  pokazToast("Zmiany w danych sprzedawcy odrzucone.", "info");
+});
+
+qs("#zapisz-sprzedawca").addEventListener("click", async () => {
+  const przycisk = qs("#zapisz-sprzedawca");
+  przycisk.disabled = true;
+  try {
+    const odp = await fetch("api/sprzedawca-zapisz", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        wersja: wersjaSprzedawcy, bazowe_dane: sprzedawcaBazowy, dane: zbierzSprzedawce(),
+      }),
+    });
+    const wynik = await odp.json();
+    if (odp.ok && wynik.ok) {
+      wypelnijSprzedawce(wynik.dane);
+      sprzedawcaBazowy = JSON.parse(JSON.stringify(wynik.dane));
+      wersjaSprzedawcy = wynik.wersja;
+      pokazBledySprzedawcy([]);
+      oznaczSprzedawce(false);
+      pokazKomunikat("Zapisano dane sprzedawcy.", "sukces");
+      return;
+    }
+    if (wynik.konflikt) {
+      const roznice = Array.isArray(wynik.roznice) ? wynik.roznice : [];
+      const lista = roznice.length
+        ? `<ul>${roznice.map((r) => `<li>${Produkty.escape(r)}</li>`).join("")}</ul>`
+        : "";
+      pokazKomunikat(
+        `${Produkty.escape(wynik.komunikat)}${lista}<br>` +
+          "Kliknij „Odrzuć zmiany”, żeby wczytać najnowszą wersję, a potem wprowadź swoją zmianę ponownie.",
+        "ostrzezenie"
+      );
+      return;
+    }
+    if (Array.isArray(wynik.bledy)) {
+      const bezPola = pokazBledySprzedawcy(wynik.bledy);
+      pokazKomunikat(
+        "Nie zapisano — popraw zaznaczone pola." +
+          (bezPola.length ? `<ul>${bezPola.map((b) => `<li>${Produkty.escape(b)}</li>`).join("")}</ul>` : ""),
+        "blad"
+      );
+      return;
+    }
+    pokazKomunikat(`Nie udało się zapisać (HTTP ${odp.status}): ${Produkty.escape(wynik.komunikat || "serwer nie podał powodu")}`, "blad");
+  } catch (blad) {
+    pokazKomunikat(`Nie udało się zapisać danych sprzedawcy: ${Produkty.escape(blad.message)}`, "blad");
+  } finally {
+    przycisk.disabled = wersjaSprzedawcy === null;
+  }
+});
+
 // Sekwencyjnie, nie rownolegle: formularz wydarzenia buduje <select> ze zdjeciami
 // z listy, ktora przychodzi razem z cennikiem.
 wczytaj().then(wczytajWydarzenia).then(wczytajGalerie).then(wczytajONasGaleria);
 wczytajStatusSmtp();
+wczytajSprzedawce();

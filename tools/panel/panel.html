@@ -463,6 +463,68 @@
         <button type="button" id="zapisz-smtp" class="przycisk glowny" style="margin-top: 1rem; width: 100%;">Zapisz dane logowania</button>
       </div>
     </section>
+    <!-- Dane sprzedawcy (SPEC-012): maile zamówień, regulamin i polityka prywatności. -->
+    <section class="sekcja">
+      <div class="naglowek-sekcji">
+        <h2>
+          <button type="button" class="przelacznik-sekcji" aria-expanded="false" aria-controls="cialo-sprzedawca">
+            <span class="strzalka" aria-hidden="true"></span>Dane sprzedawcy
+          </button>
+        </h2>
+      </div>
+      <div class="cialo-sekcji" id="cialo-sprzedawca" hidden>
+        <p class="podpowiedz">
+          Dane w mailach zamówień, regulaminie i polityce prywatności. Stopka i sekcja Kontakt
+          strony się NIE zmieniają — te dane są wpisane w treść stron.
+        </p>
+        <form id="formularz-sprzedawca" class="formularz" autocomplete="off" novalidate>
+          <label class="pole-szerokie">Nazwa*
+            <input name="nazwa" type="text" maxlength="200" required>
+          </label>
+          <label class="pole-szerokie">Forma prawna
+            <input name="forma_prawna" type="text" maxlength="200">
+            <small>np. jednoosobowa działalność gospodarcza — uzupełnia prawnik; puste = „[UZUPEŁNIA PRAWNIK]” w regulaminie</small>
+          </label>
+          <label>Ulica i numer*
+            <input name="ulica" type="text" maxlength="200" required>
+          </label>
+          <label>Kod pocztowy*
+            <input name="kod_pocztowy" type="text" maxlength="6" placeholder="00-000" required>
+          </label>
+          <label>Miejscowość*
+            <input name="miejscowosc" type="text" maxlength="100" required>
+          </label>
+          <label>NIP*
+            <input name="nip" type="text" maxlength="20" required>
+          </label>
+          <label>REGON
+            <input name="regon" type="text" maxlength="17">
+            <small>9 albo 14 cyfr, opcjonalnie</small>
+          </label>
+          <label>KRS
+            <input name="krs" type="text" maxlength="12">
+            <small>10 cyfr, opcjonalnie</small>
+          </label>
+          <label>Telefon*
+            <input name="telefon" type="tel" maxlength="40" required>
+            <small>Pokazywany też w komunikatach zamówień („Zadzwoń: …”).</small>
+          </label>
+          <label>E-mail*
+            <input name="email" type="email" maxlength="254" required>
+            <small>Dane kontaktowe w treści — zamówienia przychodzą na adres z konfiguracji poczty serwera.</small>
+          </label>
+          <label class="pole-szerokie">Numer konta
+            <input name="numer_konta" type="text" maxlength="40" placeholder="PL00 0000 0000 0000 0000 0000 0000">
+            <small>Puste = przelew wyłączony w formularzu zamówienia.</small>
+          </label>
+        </form>
+        <div class="pasek-akcje" style="margin-top: 1rem; justify-content: flex-end;">
+          <span id="sprzedawca-stan" class="stan"></span>
+          <button type="button" id="odrzuc-sprzedawca" class="przycisk">Odrzuć zmiany</button>
+          <button type="button" id="zapisz-sprzedawca" class="przycisk glowny" disabled>Zapisz dane</button>
+        </div>
+      </div>
+    </section>
   </main>
 
   <div id="toast-container" class="toast-container"></div>
