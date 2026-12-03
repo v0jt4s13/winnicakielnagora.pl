@@ -80,7 +80,8 @@ Powiązane: `TODO.maybefuture.md` #7, #9, #38; `.ai/GUARDRAILS.md` → granica #
 ## 3. Etap 1 (M) — zamówienia z odbiorem osobistym, pilotaż na soku
 
 **Plan szczegółowy (user stories, API, dane, checklista): `.ai/specs/SPEC-011-2026-12-03-sklep-zamowienia-odbior-osobisty.md`.**
-**Stan 2026-12-03: kod etapu 1 gotowy (T3–T18), `KOSZYK_WLACZONY = false`. Zostaje: weryfikacja
+**Stan 2026-12-03: kod etapu 1 gotowy (T3–T18), `KOSZYK_WLACZONY = true` (na `master`);
+sprzedaż rusza po zaznaczeniu `sprzedaz_online` w panelu. Zostaje: weryfikacja
 w przeglądarce (T19), potwierdzenie P1–P3 i start (T20) — patrz spec.**
 Poniższa lista to skrót — źródłem prawdy jest spec.
 

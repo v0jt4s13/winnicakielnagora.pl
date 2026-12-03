@@ -572,8 +572,10 @@ Repo ma `KOSZYK_WLACZONY = false` i cennik bez `sprzedaz_online`, więc do podgl
    „[UZUPEŁNIA PRAWNIK]” wypełnione; linki w 12 stopkach, `PLIKI_PUBLICZNE`, `sitemap.xml`.
 4. `ZAMOWIENIA_NUMER_KONTA` ustawione; zamówienie testowe na własny adres (oba maile dotarły).
 5. W panelu (produkcja): dane soku poprawne (nazwa, pojemność, opis), `stawka_vat` soku ustawiona,
-   `sprzedaz_online` zaznaczone.
-6. `KOSZYK_WLACZONY = true`, wdrożenie.
+   `sprzedaz_online` zaznaczone. **Ten krok faktycznie uruchamia sprzedaż** — wykonać po 1–4.
+6. ~~`KOSZYK_WLACZONY = true`, wdrożenie.~~ Wykonane wcześniej, 2026-12-03 (decyzja Wojtka):
+   flaga włączona i wdrożona na `master`; bez `sprzedaz_online` na żadnej pozycji klient widzi
+   tylko pusty koszyk, a karty wyglądają jak cennik.
 
 ## 9. Zmiany w dokumentacji projektu
 
@@ -671,6 +673,7 @@ T10 → T11 → T12 → T13 → T14 → T15 (front) → T16 → T17 → T18 → 
 ## Changelog
 
 ### 2026-12-03
+- `KOSZYK_WLACZONY = true` przed resztą checklisty startu; sprzedaż bramkowana flagą `sprzedaz_online` w panelu.
 - Implementation Checklist rozbita na zadania T1–T20 z zależnościami.
 - Domknięcia po drugiej recenzji (PASS 4/5): mapowanie `pole`→`name`, komunikaty walidacji, format liczb w mailach, id przycisków, 503 dla przelewu bez numeru konta, podgląd lokalny.
 - Uzupełnienia po recenzji spec-reviewer (NEEDS WORK 3/5): warianty „Nie” dla P1–P3, pełna

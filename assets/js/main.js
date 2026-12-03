@@ -91,12 +91,13 @@ const STAWKA_VAT_DOMYSLNA = 0.23;
 // Sekcja win działa w dwóch etapach (decyzja Właściciela 2026-09-07, TODO.maybefuture.md #38):
 //  - SKLEP_WLACZONY  → wczytanie cennika, renderKategorie, renderSklep, initFilters.
 //                      Dziś `true`: sekcja #sklep to widoczny „Cennik" — lista win z cenami.
-//  - KOSZYK_WLACZONY → initCart() oraz przycisk „Dodaj" na karcie (Produkty.przyciskKoszyka).
-//                      Dziś `false`: brak zakupów online.
-// Pełny powrót sprzedaży = KOSZYK_WLACZONY = true + zdjęcie `hidden` z #cart-button,
-// #cart-overlay, #cart-panel w index.html. Kod koszyka zostaje nietknięty (GUARDRAILS #6).
+//  - KOSZYK_WLACZONY → initCart() + initZamowienie() na sklep.html (SPEC-011).
+//                      Włączone 2026-12-03. „Dodaj” dostają jednak TYLKO pozycje z
+//                      `sprzedaz_online: true` w cenniku (panel) — bez tego sklep wygląda
+//                      jak cennik, a widać tylko pusty koszyk w nagłówku.
+// Procedura startu sprzedaży: SPEC-011, sekcja 8; flagi: GUARDRAILS → granica #6.
 const SKLEP_WLACZONY = true;
-const KOSZYK_WLACZONY = false;
+const KOSZYK_WLACZONY = true;
 
 // Korzen witryny liczony z adresu tego skryptu (assets/js/main.js). Dzieki temu
 // te same pliki dzialaja na stronie glownej i w podkatalogu wina/, a takze gdyby

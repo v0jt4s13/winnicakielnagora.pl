@@ -88,8 +88,9 @@ Gdy wartości są w konflikcie, rozstrzyga ta kolejność:
    - `SKLEP_WLACZONY = true` (`assets/js/main.js`) → `sklep.html` („Nasze wina”) renderuje
      cennik: `renderSklep()` + `initFilters()`.
    - `KOSZYK_WLACZONY` (`main.js`) → `initCart()` + `initZamowienie()` i zdjęcie `hidden`
-     z `#cart-button`, `#cart-overlay`, `#cart-panel` na `sklep.html`. Do startu (SPEC-011,
-     sekcja 8) — `false`.
+     z `#cart-button`, `#cart-overlay`, `#cart-panel` na `sklep.html`. **Włączone 2026-12-03**
+     (decyzja: Wojtek) przed resztą checklisty startu — sprzedaż faktycznie rusza dopiero,
+     gdy w panelu pozycja dostanie `sprzedaz_online`.
    - `sprzedaz_online: true` na pozycji w `data/wina.json` (panel) → tylko taka karta dostaje
      „Dodaj” i cenę netto. Pozostałe pozycje wyglądają jak w cenniku.
 
