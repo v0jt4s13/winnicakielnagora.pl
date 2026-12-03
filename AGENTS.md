@@ -516,6 +516,9 @@ można by opisać osobno. Scenariusz jest więc jedynym miejscem, gdzie widać, 
   serwer z cennika — nie ufaj `data-price`. Zamówienie nie jest zapisywane na dysku.
 - **Koszyk widać tylko przy `KOSZYK_WLACZONY` i tylko na pozycjach z `sprzedaz_online`.** Podgląd
   lokalny przed startem: SPEC-011, sekcja 6 („Podgląd lokalny”).
+- **Zmiana formularza zamówienia lub panelu koszyka = szablon `htmlPaneluKoszyka()` w `main.js`**,
+  nie `sklep.html` — panel jest wstawiany z JS na wszystkich 14 stronach (SPEC-013). Nowa
+  strona z nagłówkiem potrzebuje `#cart-button` i 12 ikon (`.ai/standards/content/menu-i-stopka.md`).
 - **Formularz kontaktowy wysyła dane przez `/api/contact`** - SMTP i sekret wyzwania są
   wyłącznie w zmiennych środowiskowych; wiadomości nie są zapisywane lokalnie.
 - **`wsgi.py` zwraca `index.html` dla każdej nieznanej ścieżki** — status 200, nigdy 404.
@@ -551,7 +554,7 @@ treści i numery natychmiast kłamią. Zawsze kotwica: `id`, nazwa klasy, nazwa 
 | Noclegi | `index.html` `#noclegi`: karuzela `#pokoje-karuzela` (SPEC-010, `initPokojeKaruzela()`), potem `.pokoje-oferta` — karty pokoju, „Kuchnia i jadalnia", „Dla wszystkich gości", „W okolicy" i formularz Booking. Style: `.pokoje-*` / `.pokoj-*` w `custom.css`. Wartości w prezentacji pokoi są przykładowe — patrz `TODO.md` #37 |
 | Ikony | `<symbol id="icon-…">` w ukrytym `<svg>` na początku `<body>`, użycie `<use href="#icon-…">` — `grep -n '<symbol' index.html` |
 | Dane sprzedawcy | `sprzedawca.py` (plik `SPRZEDAWCA_SCIEZKA`); panel: sekcja „Dane sprzedawcy” (`#formularz-sprzedawca`, akcje `sprzedawca-wczytaj`/`-zapisz`); użycie: maile zamówień, znaczniki `data-sprzedawca` w `regulamin.html`/`polityka-prywatnosci.html` podstawiane w `wsgi._oddaj`. Stopka/Kontakt/JSON-LD — statyczne. Spec SPEC-012 |
-| Koszyk i zamówienie | `assets/js/main.js` — `cart` (Map id→ilość), `renderCart`, `initCart`, `initZamowienie`; markup na `sklep.html` (`#cart-panel`, `#zamowienie`); serwer `zamowienia.py`; spec SPEC-011 |
+| Koszyk i zamówienie | `assets/js/main.js` — `cart` (Map id→ilość), `initKoszyk` (każda strona z `#cart-button`), `renderCart`, `initCart`, `initZamowienie`; **markup panelu = szablon `htmlPaneluKoszyka()` w `main.js`, nie HTML**; „Dodaj” w `#lista-produktow` i `#oferta-odmiany`; serwer `zamowienia.py`; spec SPEC-011, SPEC-013 |
 | Motywy | `assets/js/main.js` — obiekt `themeStyles` na górze pliku + `setTheme` / `initStyleSwitcher` |
 | Filtry sklepu | `assets/js/main.js` — `function initFilters` (kategoria, zakres cen 0–100, „tylko promocje") |
 | Style własne | `assets/css/custom.css` — `grep -n '^\.' assets/css/custom.css`; bundle `assets/css/style.css` tylko do odczytu |

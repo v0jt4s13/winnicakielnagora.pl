@@ -136,7 +136,7 @@ przed kodem. Do rozstrzygnięcia w planie: wczytanie cennika na stronach bez lis
 w 14 plikach vs. wstawianie go z JS, przycisk „Dodaj” w bloku `#oferta-odmiany` na `wina/*.html`.
 
 - [x] Plan: `.ai/specs/SPEC-013-2026-12-03-koszyk-na-wszystkich-stronach.md` (2026-12-03)
-- [ ] Implementacja i testy
+- [x] Implementacja i testy (SPEC-013 T1–T5, 2026-12-03)
 - [ ] Przegląd w przeglądarce
 
 ## 4. Etap 2 — wino w sklepie (nadal odbiór osobisty)

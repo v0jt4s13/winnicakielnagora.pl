@@ -63,7 +63,7 @@ Implementacja może ruszyć z rekomendacją; wariant „Nie” jest opisany, że
 | # | Pytanie | Rekomendacja (domyślnie implementowana) | Wariant „Nie” |
 |---|---|---|---|
 | P1 | Koszyk zapamiętany w `localStorage` — `frontend/js-conventions` wymaga zgody Właściciela na nowe klucze | **Tak**, klucz `winnica-koszyk`, same `id` + ilość (sekcja 4) | Pomijamy `zapiszKoszyk`/`wczytajKoszyk`; koszyk tylko w pamięci jak dziś; US2 krok 1 nie zachodzi; wiersz „Trwałość” w tabeli porównawczej = „pamięć” |
-| P2 | Ikona koszyka tylko na `sklep.html` | **Tak** — nagłówki pozostałych 11 stron bez zmian | Poza zakresem etapu 1 — osobna zmiana w nagłówkach wszystkich stron (`content/menu-i-stopka`) |
+| P2 | Ikona koszyka tylko na `sklep.html` → **zmienione: koszyk na wszystkich stronach, SPEC-013** | **Tak** — nagłówki pozostałych 11 stron bez zmian | Poza zakresem etapu 1 — osobna zmiana w nagłówkach wszystkich stron (`content/menu-i-stopka`) |
 | P3 | Numer konta do przelewu | Zmienna środowiskowa `ZAMOWIENIA_NUMER_KONTA`, **nie repo** | Bez numeru konta opcja „przelew” jest ukryta w formularzu (front pyta `GET api/zamowienie/opcje`, sekcja 5) — zostaje sama gotówka |
 
 ## 2. User Stories
@@ -483,6 +483,10 @@ Komunikaty walidacji serwera (dokładne brzmienie):
 
 ## 6. UI/UX
 
+**Od SPEC-013 markup panelu jest szablonem `htmlPaneluKoszyka()` w `main.js`** (wstawianym na
+każdej stronie z `#cart-button`); poniższy opis struktury nadal obowiązuje, zmienia się tylko
+miejsce, w którym markup żyje.
+
 ### Markup na `sklep.html` (przed `<script>` na końcu `<body>`, punktowo — `content/html-editing`)
 
 Skopiować z `index.html` bez zmian struktury: `#cart-overlay`, `#cart-panel` z `#cart-items-count`,
@@ -680,6 +684,7 @@ T10 → T11 → T12 → T13 → T14 → T15 (front) → T16 → T17 → T18 → 
 ## Changelog
 
 ### 2026-12-03
+- P2 zastąpione przez SPEC-013: panel koszyka jako szablon w `main.js`, na wszystkich stronach.
 - Runda 3: P1 i P3 potwierdzone, P2 zmienione (koszyk na wszystkich stronach — osobne zadanie); regulamin i polityka opublikowane jako SZKIC z noindex, linki w stopkach.
 - Dane sprzedawcy i numer konta z panelu (SPEC-012) zamiast stałych i samego env.
 - Faktura: adres rozbity na `adres` (ulica i numer), `kod_pocztowy` i `miejscowosc` — wszystkie wymagane.

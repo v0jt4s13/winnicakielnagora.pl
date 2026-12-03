@@ -30,6 +30,14 @@ Od 2026-12-03 to `<a href>` (wcześniej martwe `<button>`) we wszystkich plikach
 także w `regulamin.html` i `polityka-prywatnosci.html`: `./polityka-prywatnosci.html`,
 `./regulamin.html` (w `wina/*.html` z prefiksem `../`). Nowa strona ze stopką = te same dwa linki.
 
+## Koszyk w nagłówku (SPEC-013)
+
+Każda strona z nagłówkiem (poza `404.html` i `plan-startu.html`) ma `#cart-button` z `#cart-count`
+i w ukrytym sprite'cie 12 ikon: `bag, close, minus, plus, cart, wine, sprout, square, users,
+map-pin, clock, mail` (panel koszyka i wyzwanie formularza). Panel wstawia `initKoszyk()` z JS —
+**nie** kopiuj jego markupu do HTML. Strona musi ładować `produkty.js` przed `main.js`.
+Pilnuje tego `tools/test-routing.py` (`sprawdz_koszyk_na_stronach`).
+
 ## Reguły
 
 - Menu ma **dwie kopie w każdym pliku**: `hidden md:flex` (desktop) i `#mobile-menu`. Zmień obie.
