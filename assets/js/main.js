@@ -856,7 +856,8 @@ function initCart() {
 const POLA_ZAMOWIENIA = {
   "klient.imie": "imie", "klient.email": "email", "klient.telefon": "telefon",
   termin: "termin", platnosc: "platnosc", "faktura.nip": "nip", "faktura.nazwa": "nazwa",
-  "faktura.adres": "adres", uwagi: "uwagi", "zgody.pelnoletnosc": "zgoda_pelnoletnosc",
+  "faktura.adres": "adres", "faktura.kod_pocztowy": "kod_pocztowy",
+  "faktura.miejscowosc": "miejscowosc", uwagi: "uwagi", "zgody.pelnoletnosc": "zgoda_pelnoletnosc",
   "zgody.regulamin": "zgoda_regulamin", "zgody.dane": "zgoda_dane",
 };
 const TELEFON_WINNICY = "+48 788 058 533";
@@ -948,7 +949,10 @@ function initZamowienie() {
       termin: f.termin.value,
       platnosc: f.platnosc.value,
       faktura: fakturaChce?.checked
-        ? { nip: f.nip.value, nazwa: f.nazwa.value, adres: f.adres.value }
+        ? {
+          nip: f.nip.value, nazwa: f.nazwa.value, adres: f.adres.value,
+          kod_pocztowy: f.kod_pocztowy.value, miejscowosc: f.miejscowosc.value,
+        }
         : null,
       uwagi: f.uwagi.value,
       zgody: {

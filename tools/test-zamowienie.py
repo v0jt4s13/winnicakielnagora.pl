@@ -233,10 +233,19 @@ def test_walidacja() -> None:
     sprawdz("6. NIP z PL i myslnikami", zamowienia.nip_poprawny("PL 679-017-45-87") == "6790174587")
     for zly in ("6790174586", "123", "abcdefghij", "", None):
         sprawdz(f"6. NIP {zly!r} odrzucony", zamowienia.nip_poprawny(zly) is None)
-    faktura = {"nip": "679-017-45-87", "nazwa": "Firma", "adres": "Rzeszów"}
+    faktura = {"nip": "679-017-45-87", "nazwa": "Firma", "adres": "Rynek 1",
+               "kod_pocztowy": "35-001", "miejscowosc": "Rzeszów"}
     w = zloz(zamowienie(faktura=faktura))
-    sprawdz("6. faktura w mailu do winnicy", "TAK — NIP 6790174587, Firma, Rzeszów" in wyslane[0]["tresc"])
-    for brak in ("nip", "nazwa", "adres"):
+    sprawdz("6. faktura w mailu do winnicy",
+            "TAK — NIP 6790174587, Firma, Rynek 1, 35-001 Rzeszów" in wyslane[0]["tresc"])
+    for zly in ("35001", "3-5001", "35-0011"):
+        e = blad(zamowienie(faktura={**faktura, "kod_pocztowy": zly}))
+        sprawdz(f"6. faktura: kod pocztowy {zly!r} odrzucony",
+                e is not None and e.pole == "faktura.kod_pocztowy")
+    e = blad(zamowienie(faktura={**faktura, "miejscowosc": "x" * 101}))
+    sprawdz("6. faktura: za dluga miejscowosc",
+            e is not None and e.pole == "faktura.miejscowosc")
+    for brak in ("nip", "nazwa", "adres", "kod_pocztowy", "miejscowosc"):
         e = blad(zamowienie(faktura={**faktura, brak: ""}))
         sprawdz(f"6. faktura bez {brak}", e is not None and e.pole == f"faktura.{brak}")
 
@@ -271,7 +280,8 @@ def test_konfiguracja_i_maile() -> None:
     try:
         sprawdz("10. opcje z numerem konta", zamowienia.opcje() == {"przelew": True})
         w = zloz(zamowienie(platnosc="przelew", uwagi="TAJNE UWAGI", termin="TAJNY TERMIN",
-                            faktura={"nip": "6790174587", "nazwa": "TAJNA FIRMA", "adres": "A"}))
+                            faktura={"nip": "6790174587", "nazwa": "TAJNA FIRMA", "adres": "A",
+                                     "kod_pocztowy": "35-001", "miejscowosc": "Rzeszów"}))
         winnica, klient = wyslane
         sprawdz("13. mail do winnicy: adresat i Reply-To",
                 winnica["do"] == "winnica@example.invalid" and winnica["reply_to"] == "anna@example.invalid")

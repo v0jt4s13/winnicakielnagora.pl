@@ -58,12 +58,15 @@ ETYKIETY = {
     "termin": "Preferowany termin odbioru",
     "faktura.nip": "NIP",
     "faktura.nazwa": "Nazwa (faktura)",
-    "faktura.adres": "Adres (faktura)",
+    "faktura.adres": "Ulica i numer (faktura)",
+    "faktura.kod_pocztowy": "Kod pocztowy (faktura)",
+    "faktura.miejscowosc": "Miejscowość (faktura)",
     "uwagi": "Uwagi",
 }
 
 _EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 _TELEFON_RE = re.compile(r"^[0-9 +()\-]+$")
+_KOD_POCZTOWY_RE = re.compile(r"^\d{2}-\d{3}$")
 _WAGI_NIP = (6, 5, 7, 2, 3, 4, 5, 6, 7)
 GROSZ = Decimal("0.01")
 
@@ -197,7 +200,11 @@ def waliduj(dane) -> dict:
             "nip": nip,
             "nazwa": _tekst(faktura.get("nazwa"), "faktura.nazwa", 200),
             "adres": _tekst(faktura.get("adres"), "faktura.adres", 300),
+            "kod_pocztowy": _tekst(faktura.get("kod_pocztowy"), "faktura.kod_pocztowy", 6),
+            "miejscowosc": _tekst(faktura.get("miejscowosc"), "faktura.miejscowosc", 100),
         }
+        if not _KOD_POCZTOWY_RE.fullmatch(faktura["kod_pocztowy"]):
+            raise NiepoprawneZamowienie("Kod pocztowy w formacie 00-000.", "faktura.kod_pocztowy")
 
     uwagi = _tekst(dane.get("uwagi"), "uwagi", 1000, wymagane=False, jednowierszowe=False)
 
@@ -374,7 +381,8 @@ def _linie_tekst(z: dict) -> str:
 def tresc_winnica(zam: dict, z: dict, nr: str, chwila: datetime) -> tuple[str, str]:
     k = zam["klient"]
     faktura = zam["faktura"]
-    faktura_tekst = (f"TAK — NIP {faktura['nip']}, {faktura['nazwa']}, {faktura['adres']}"
+    faktura_tekst = (f"TAK — NIP {faktura['nip']}, {faktura['nazwa']}, {faktura['adres']}, "
+                     f"{faktura['kod_pocztowy']} {faktura['miejscowosc']}"
                      if faktura else "NIE")
     temat = f"Nowe zamówienie {nr} — {kwota(z['suma'])} zł"
     tresc = (

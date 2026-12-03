@@ -1048,6 +1048,12 @@ fieldset.zamowienie-pole .zamowienie-wybor {
   display: none;
 }
 
+.zamowienie-adres-miasto {
+  display: grid;
+  grid-template-columns: 7rem minmax(0, 1fr);
+  gap: 0.75rem;
+}
+
 .zamowienie-komunikat {
   margin: 0;
   padding: 0.75rem 1.5rem;

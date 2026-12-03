@@ -354,7 +354,7 @@ Walidacja (`pole` w odpowiedzi 400 = nazwa z tej tabeli):
 | `klient.telefon` | wymagane, ≤ 40, dozwolone cyfry, spacja, `+`, `-`, `(`, `)`; min. 9 cyfr |
 | `termin` | opcjonalne, ≤ 200, bez `\r\n` |
 | `platnosc` | `"przelew"` albo `"gotowka"` (inna wartość → 400). `"przelew"` przy braku `ZAMOWIENIA_NUMER_KONTA` → **503** (problem konfiguracji, nie danych klienta) |
-| `faktura` | `null` = bez faktury; obiekt = wszystkie trzy wymagane: `nip` (po usunięciu `PL`, spacji i `-` 10 cyfr, suma kontrolna: wagi 6,5,7,2,3,4,5,6,7, `suma mod 11` = ostatnia cyfra, wynik 10 = błąd), `nazwa` ≤ 200, `adres` ≤ 300 |
+| `faktura` | `null` = bez faktury; obiekt = wszystkie pięć wymagane: `nip` (po usunięciu `PL`, spacji i `-` 10 cyfr, suma kontrolna: wagi 6,5,7,2,3,4,5,6,7, `suma mod 11` = ostatnia cyfra, wynik 10 = błąd), `nazwa` ≤ 200, `adres` (ulica i numer) ≤ 300, `kod_pocztowy` `^\d{2}-\d{3}$` („Kod pocztowy w formacie 00-000.”), `miejscowosc` ≤ 100 |
 | `uwagi` | opcjonalne, ≤ 1000 |
 | `zgody.*` | wszystkie trzy muszą być `true`; przy braku zwracane jest `pole` **pierwszej** brakującej w kolejności `pelnoletnosc`, `regulamin`, `dane` |
 
@@ -363,6 +363,7 @@ Front przy niezaznaczonym „Chcę fakturę” wysyła `faktura: null`.
 Mapowanie `pole` (serwer) → `name` w formularzu (sekcja 6), używane do fokusu i komunikatu:
 `klient.imie→imie`, `klient.email→email`, `klient.telefon→telefon`, `termin→termin`,
 `platnosc→platnosc`, `faktura.nip→nip`, `faktura.nazwa→nazwa`, `faktura.adres→adres`,
+`faktura.kod_pocztowy→kod_pocztowy`, `faktura.miejscowosc→miejscowosc`,
 `uwagi→uwagi`, `zgody.pelnoletnosc→zgoda_pelnoletnosc`, `zgody.regulamin→zgoda_regulamin`,
 `zgody.dane→zgoda_dane`. `pozycje` nie ma pola — obsługa jak w US3. Komunikat bez `pole` →
 pokazywany w `#zamowienie-komunikat` nad przyciskiem wysyłki.
@@ -405,7 +406,7 @@ E-mail: {email}
 Telefon: {telefon}
 Płatność: {przelew przed odbiorem | gotówka przy odbiorze}
 Preferowany termin odbioru: {termin | (nie podano)}
-Faktura: {NIE | TAK — NIP {nip}, {nazwa}, {adres}}
+Faktura: {NIE | TAK — NIP {nip}, {nazwa}, {adres}, {kod_pocztowy} {miejscowosc}}
 Uwagi: {uwagi | (brak)}
 
 {ilosc} × {nazwa} ({pojemnosc})   {cena} zł   {wartosc} zł   (VAT {stawka}%)
@@ -492,7 +493,7 @@ Skopiować z `index.html` bez zmian struktury: `#cart-overlay`, `#cart-panel` z 
   komunikaty ogólne: `#zamowienie-komunikat`; numer w sukcesie: `#zamowienie-numer`. Stany panelu: **lista** (`#cart-empty`/`#cart-items`/`#cart-summary`) →
   **formularz** (`#zamowienie`) → **sukces** (`#zamowienie-sukces`); widoczny zawsze jeden.
 - Pola formularza: `name` = klucze z 5.2 (`imie`, `email`, `telefon`, `termin`, `platnosc`,
-  `faktura_chce`, `nip`, `nazwa`, `adres`, `uwagi`, `zgoda_pelnoletnosc`, `zgoda_regulamin`,
+  `faktura_chce`, `nip`, `nazwa`, `adres`, `kod_pocztowy`, `miejscowosc`, `uwagi`, `zgoda_pelnoletnosc`, `zgoda_regulamin`,
   `zgoda_dane`, `website`), każde z `<label>`.
 - Etykiety zgód: „Mam ukończone 18 lat.”, „Akceptuję regulamin sklepu.” (link do `regulamin.html`,
   nowa karta), „Zgadzam się na przetwarzanie moich danych przez Winnicę Kielna Góra w celu
@@ -673,6 +674,7 @@ T10 → T11 → T12 → T13 → T14 → T15 (front) → T16 → T17 → T18 → 
 ## Changelog
 
 ### 2026-12-03
+- Faktura: adres rozbity na `adres` (ulica i numer), `kod_pocztowy` i `miejscowosc` — wszystkie wymagane.
 - `KOSZYK_WLACZONY = true` przed resztą checklisty startu; sprzedaż bramkowana flagą `sprzedaz_online` w panelu.
 - Implementation Checklist rozbita na zadania T1–T20 z zależnościami.
 - Domknięcia po drugiej recenzji (PASS 4/5): mapowanie `pole`→`name`, komunikaty walidacji, format liczb w mailach, id przycisków, 503 dla przelewu bez numeru konta, podgląd lokalny.

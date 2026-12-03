@@ -524,8 +524,18 @@
           <input id="zamowienie-nazwa" name="nazwa" maxlength="200" autocomplete="organization">
         </div>
         <div class="zamowienie-pole">
-          <label for="zamowienie-adres">Adres (faktura)*</label>
-          <input id="zamowienie-adres" name="adres" maxlength="300">
+          <label for="zamowienie-adres">Ulica i numer*</label>
+          <input id="zamowienie-adres" name="adres" maxlength="300" autocomplete="street-address">
+        </div>
+        <div class="zamowienie-adres-miasto">
+          <div class="zamowienie-pole">
+            <label for="zamowienie-kod">Kod pocztowy*</label>
+            <input id="zamowienie-kod" name="kod_pocztowy" maxlength="6" placeholder="00-000" inputmode="numeric" autocomplete="postal-code">
+          </div>
+          <div class="zamowienie-pole">
+            <label for="zamowienie-miejscowosc">Miejscowość*</label>
+            <input id="zamowienie-miejscowosc" name="miejscowosc" maxlength="100" autocomplete="address-level2">
+          </div>
         </div>
       </div>
       <div class="zamowienie-pole">
