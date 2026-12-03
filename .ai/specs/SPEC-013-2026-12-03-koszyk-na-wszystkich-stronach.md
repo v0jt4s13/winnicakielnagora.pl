@@ -255,7 +255,7 @@ Bez zmian: `localStorage["winnica-koszyk"]` (format w sekcji 1), `/api/zamowieni
 | T5 | Dokumentacja (sekcja 6) | jw. | T1–T4 |
 | T6 | Przegląd w przeglądarce (ręcznie, właściciel repo) | — | T1–T5 |
 
-- [x] T1 · [ ] T2 · [ ] T3 · [ ] T4 · [ ] T5 · [ ] T6
+- [x] T1 · [x] T2 · [ ] T3 · [ ] T4 · [ ] T5 · [ ] T6
 
 ## Changelog
 

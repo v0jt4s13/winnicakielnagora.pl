@@ -813,6 +813,208 @@ function closeCart() {
   document.dispatchEvent(new CustomEvent("koszyk:zamkniety"));
 }
 
+/**
+ * Panel koszyka i formularz zamówienia (SPEC-011) — jeden szablon dla wszystkich stron
+ * (SPEC-013, D1). Zmiana formularza = zmiana tutaj, nie w HTML-u stron.
+ * Identyfikatory i `name` pól czytają initCart(), renderCart() i initZamowienie().
+ */
+function htmlPaneluKoszyka() {
+  return `
+  <div id="cart-overlay" hidden class="cart-overlay"></div>
+  <aside id="cart-panel" hidden class="cart-panel" aria-label="Koszyk">
+    <div class="p-6 border-b border-border flex items-center justify-between">
+      <div class="flex items-center gap-2 font-semibold text-lg">
+        <svg class="w-5 h-5"><use href="#icon-bag"></use></svg>
+        <span id="cart-tytul">Koszyk</span>
+        <span id="cart-items-count" class="text-muted-foreground">(0)</span>
+      </div>
+      <button id="close-cart" type="button" aria-label="Zamknij koszyk" class="w-9 h-9 inline-flex items-center justify-center rounded-md hover:bg-muted">
+        <svg class="w-5 h-5"><use href="#icon-close"></use></svg>
+      </button>
+    </div>
+    <p id="cart-komunikat" class="zamowienie-komunikat" role="status" aria-live="polite" hidden></p>
+    <div id="cart-empty" class="flex-1 flex flex-col items-center justify-center text-center py-12 text-muted-foreground">
+      <svg class="w-16 h-16 mb-5"><use href="#icon-bag"></use></svg>
+      <p class="font-semibold text-lg mb-2 text-foreground">Koszyk jest pusty</p>
+      <p class="text-sm">Dodaj produkty do koszyka, aby kontynuować zakupy</p>
+      <a id="cart-do-sklepu" href="${KORZEN}sklep.html" class="btn-primary mt-5">Przejdź do sklepu</a>
+    </div>
+    <div id="cart-items" class="flex-1 overflow-y-auto hidden"></div>
+    <div id="cart-summary" class="hidden border-t border-border p-6 space-y-3">
+      <div class="flex justify-between text-sm"><span class="text-muted-foreground" id="cart-tax-label">w tym VAT:</span><span id="cart-tax">0.00 zł</span></div>
+      <div class="h-px bg-border"></div>
+      <div class="flex justify-between font-semibold text-lg"><span>Razem:</span><span id="cart-total">0.00 zł</span></div>
+      <p class="text-sm text-muted-foreground">Odbiór osobisty w winnicy — termin uzgodnimy telefonicznie lub mailowo.</p>
+      <button id="checkout" type="button" class="btn-primary w-full">Przejdź do zamówienia</button>
+    </div>
+
+    <form id="zamowienie" class="zamowienie" hidden novalidate>
+      <button id="zamowienie-wroc" type="button" class="zamowienie-wroc">← Wróć do koszyka</button>
+      <div class="zamowienie-pole">
+        <label for="zamowienie-imie">Imię i nazwisko*</label>
+        <input id="zamowienie-imie" name="imie" required maxlength="120" autocomplete="name">
+      </div>
+      <div class="zamowienie-pole">
+        <label for="zamowienie-email">E-mail*</label>
+        <input id="zamowienie-email" name="email" type="email" required maxlength="254" autocomplete="email">
+      </div>
+      <div class="zamowienie-pole">
+        <label for="zamowienie-telefon">Telefon*</label>
+        <input id="zamowienie-telefon" name="telefon" type="tel" required maxlength="40" autocomplete="tel">
+      </div>
+      <div class="zamowienie-pole">
+        <label for="zamowienie-termin">Preferowany termin odbioru</label>
+        <input id="zamowienie-termin" name="termin" maxlength="200" placeholder="np. sobota przed południem">
+      </div>
+      <fieldset class="zamowienie-pole">
+        <legend>Płatność*</legend>
+        <label class="zamowienie-wybor" id="zamowienie-platnosc-przelew"><input type="radio" name="platnosc" value="przelew"><span>przelew przed odbiorem</span></label>
+        <label class="zamowienie-wybor"><input type="radio" name="platnosc" value="gotowka"><span>gotówka przy odbiorze</span></label>
+      </fieldset>
+      <label class="zamowienie-wybor"><input type="checkbox" name="faktura_chce" id="zamowienie-faktura-chce"><span>Chcę fakturę</span></label>
+      <div id="zamowienie-faktura" class="zamowienie-faktura" hidden>
+        <div class="zamowienie-pole">
+          <label for="zamowienie-nip">NIP*</label>
+          <input id="zamowienie-nip" name="nip" maxlength="20" inputmode="numeric">
+        </div>
+        <div class="zamowienie-pole">
+          <label for="zamowienie-nazwa">Nazwa firmy*</label>
+          <input id="zamowienie-nazwa" name="nazwa" maxlength="200" autocomplete="organization">
+        </div>
+        <div class="zamowienie-pole">
+          <label for="zamowienie-adres">Ulica i numer*</label>
+          <input id="zamowienie-adres" name="adres" maxlength="300" autocomplete="street-address">
+        </div>
+        <div class="zamowienie-adres-miasto">
+          <div class="zamowienie-pole">
+            <label for="zamowienie-kod">Kod pocztowy*</label>
+            <input id="zamowienie-kod" name="kod_pocztowy" maxlength="6" placeholder="00-000" inputmode="numeric" autocomplete="postal-code">
+          </div>
+          <div class="zamowienie-pole">
+            <label for="zamowienie-miejscowosc">Miejscowość*</label>
+            <input id="zamowienie-miejscowosc" name="miejscowosc" maxlength="100" autocomplete="address-level2">
+          </div>
+        </div>
+      </div>
+      <div class="zamowienie-pole">
+        <label for="zamowienie-uwagi">Uwagi</label>
+        <textarea id="zamowienie-uwagi" name="uwagi" rows="3" maxlength="1000"></textarea>
+      </div>
+      <label class="zamowienie-wybor"><input type="checkbox" name="zgoda_pelnoletnosc"><span>Mam ukończone 18 lat.*</span></label>
+      <label class="zamowienie-wybor"><input type="checkbox" name="zgoda_regulamin"><span>Akceptuję <a href="${KORZEN}regulamin.html" target="_blank" rel="noopener">regulamin sklepu</a>.*</span></label>
+      <label class="zamowienie-wybor"><input type="checkbox" name="zgoda_dane"><span>Zgadzam się na przetwarzanie moich danych przez Winnicę Kielna Góra w celu realizacji zamówienia (<a href="${KORZEN}polityka-prywatnosci.html" target="_blank" rel="noopener">polityka prywatności</a>).*</span></label>
+      <div class="contact-challenge" aria-labelledby="zamowienie-challenge-label">
+        <p id="zamowienie-challenge-label" class="font-medium">Potwierdź, że jesteś człowiekiem</p>
+        <p class="text-muted-foreground text-sm mt-1">Wybierz ikonę identyczną z ikoną wzorcową.</p>
+        <div class="contact-challenge__target" aria-label="Ikona wzorcowa">
+          <span class="text-sm text-muted-foreground">Ikona wzorcowa:</span>
+          <svg id="zamowienie-challenge-target" class="contact-challenge__target-icon" aria-hidden="true"><use href="#icon-square"></use></svg>
+        </div>
+        <div id="zamowienie-challenge-options" class="contact-challenge__options" role="group" aria-label="Wybór ikony"></div>
+        <p id="zamowienie-challenge-message" class="contact-form__message" role="status" aria-live="polite" hidden></p>
+      </div>
+      <label class="contact-form__trap" aria-hidden="true">
+        Nie wypełniaj tego pola
+        <input name="website" tabindex="-1" autocomplete="off">
+      </label>
+      <p id="zamowienie-komunikat" class="contact-form__message" role="status" aria-live="polite" hidden></p>
+      <button id="zamowienie-wyslij" type="submit" class="btn-primary w-full">Wyślij zamówienie</button>
+    </form>
+
+    <div id="zamowienie-sukces" class="zamowienie zamowienie-sukces" hidden>
+      <h2 id="zamowienie-sukces-tytul" class="font-serif text-2xl font-semibold" tabindex="-1">Dziękujemy!</h2>
+      <p>Zamówienie <strong id="zamowienie-numer"></strong> przyjęte.</p>
+      <p>Potwierdzimy je i uzgodnimy termin odbioru w ciągu 48 godzin.</p>
+      <p id="zamowienie-sukces-platnosc"></p>
+      <p id="zamowienie-sukces-ostrzezenie" class="contact-form__message contact-form__message--error" hidden></p>
+      <button id="zamowienie-zamknij" type="button" class="btn-primary w-full">Zamknij</button>
+    </div>
+  </aside>
+`;
+}
+
+// Jedno wczytanie cennika na stronę; wynik (albo null przy błędzie) współdzielony
+// przez sklep, blok ofert odmiany i koszyk (SPEC-013).
+let cennikObietnica = null;
+function zapewnijCennik() {
+  if (cennik) return Promise.resolve(cennik);
+  cennikObietnica ??= wczytajCennik().then((dane) => (cennik = dane));
+  return cennikObietnica;
+}
+
+/** Suma ilości z zapisu w przeglądarce — bez cennika, tylko do licznika w nagłówku. */
+function sumaZSurowego() {
+  let zapis = null;
+  try {
+    zapis = JSON.parse(localStorage.getItem(KLUCZ_KOSZYKA) || "null");
+  } catch (_) {
+    return 0;
+  }
+  if (!zapis || zapis.v !== 1 || typeof zapis.pozycje !== "object" || zapis.pozycje === null) return 0;
+  return Object.values(zapis.pozycje)
+    .filter((ilosc) => Number.isInteger(ilosc) && ilosc >= 1)
+    .reduce((suma, ilosc) => suma + Math.min(ilosc, MAX_ILOSC), 0);
+}
+
+function ustawLicznikZSurowego() {
+  const licznik = qs("#cart-count");
+  if (!licznik) return;
+  const suma = sumaZSurowego();
+  licznik.textContent = String(suma);
+  licznik.classList.toggle("hidden", suma === 0);
+  licznik.classList.toggle("flex", suma > 0);
+}
+
+/** Stan panelu do czasu wczytania cennika albo po błędzie (SPEC-013, US3). */
+function stanPaneluBezCennika(tekst, blad) {
+  qs("#cart-empty")?.classList.add("hidden");
+  qs("#cart-summary")?.classList.add("hidden");
+  const lista = qs("#cart-items");
+  if (lista) {
+    lista.classList.toggle("hidden", blad);
+    lista.innerHTML = blad ? "" : `<p class="p-6 text-muted-foreground">${tekst}</p>`;
+  }
+  const komunikat = qs("#cart-komunikat");
+  if (komunikat && blad) {
+    komunikat.textContent = tekst;
+    komunikat.hidden = false;
+  }
+}
+
+let koszykZaladowany = null;
+function zaladujKoszyk() {
+  koszykZaladowany ??= (async () => {
+    if (!cennik) stanPaneluBezCennika("Wczytywanie koszyka…", false);
+    if (await zapewnijCennik()) {
+      komunikatKoszyka(wczytajKoszyk());
+      renderCart();
+    } else {
+      stanPaneluBezCennika("Nie udało się wczytać cennika — odśwież stronę.", true);
+    }
+  })();
+  return koszykZaladowany;
+}
+
+/**
+ * Koszyk na każdej stronie z #cart-button (SPEC-013). Wstawia panel z szablonu, licznik bierze
+ * z zapisu w przeglądarce, a cennik wczytuje leniwie: od razu tylko przy niepustym koszyku
+ * albo na stronach z produktami; inaczej przy pierwszym kliknięciu ikony.
+ */
+async function initKoszyk() {
+  const przycisk = qs("#cart-button");
+  if (!KOSZYK_WLACZONY || !przycisk) return;
+  if (!qs("#cart-panel")) document.body.insertAdjacentHTML("beforeend", htmlPaneluKoszyka());
+  if (qs("#lista-produktow")) qs("#cart-do-sklepu")?.setAttribute("hidden", "");
+  initCart();
+  initZamowienie();
+  ustawLicznikZSurowego();
+  if (sumaZSurowego() > 0 || qs("#lista-produktow") || qs("#oferta-odmiany")) {
+    await zaladujKoszyk();
+  } else {
+    przycisk.addEventListener("click", zaladujKoszyk, { once: true });
+  }
+}
+
 function initCart() {
   const panel = qs("#cart-panel");
   if (!panel) return;
@@ -847,9 +1049,7 @@ function initCart() {
     zmienKoszyk(id, 1);
     openCart();
   });
-
-  komunikatKoszyka(wczytajKoszyk());
-  renderCart();
+  // Zawartość z localStorage i render robi zaladujKoszyk() — po wczytaniu cennika (SPEC-013).
 }
 
 /** Nazwy pól serwera (SPEC-011 5.2) → `name` w formularzu #zamowienie. */
@@ -1146,7 +1346,7 @@ async function initWineOffer() {
   if (!wrap) return;
   // Sklep jest wyłączony (SPEC-006), więc blok sklepowy w DOMContentLoaded nie wczytał
   // cennika. Podstrony odmian nadal pokazują ceny, więc dociągamy go tutaj.
-  if (!cennik) cennik = await wczytajCennik();
+  await zapewnijCennik();
   const slug = wrap.dataset.odmiana;
   const pasujace = (cennik?.wina || []).filter((wino) => Array.isArray(wino.odmiany_slug) && wino.odmiany_slug.includes(slug));
 
@@ -1877,17 +2077,15 @@ document.addEventListener("DOMContentLoaded", async () => {
   const galeria = loadGalleryFromJSON();
   // Cennik tylko tam, gdzie jest lista produktów (sklep.html); index.html jej nie ma.
   if (SKLEP_WLACZONY && qs("#lista-produktow")) {
-    cennik = await wczytajCennik();
+    cennik = await zapewnijCennik();
     renderKategorie();
     if (renderSklep()) {
       initFilters();
       aktualizujOpisyKart();
     }
-    if (KOSZYK_WLACZONY) {
-      initCart();
-      initZamowienie();
-    }
   }
+  // Koszyk na każdej stronie (SPEC-013): po cenniku sklepu, przed blokiem ofert odmiany.
+  await initKoszyk();
   initWineOffer();
   await galeria;
   initGallerySwiperDots();
