@@ -462,8 +462,20 @@ Zadania atomowe (jeden plik albo jedna zmiana logiczna). „← #N” = zależy 
 
 **Weryfikacja**
 - [x] T15 `/verify-standards` + wszystkie `tools/test-*.py` i `node tools/test-produkty.js` ← T8, T9, T12, T13, T14
-- [ ] T16 Sandbox Saferpay (ręcznie, `SAFERPAY_SRODOWISKO=test`): BLIK, Visa 3DS, Mastercard,
-      anulowanie, zamknięcie karty przed powrotem, Apple/Google Pay; punkty 1–6 z sekcji 10 ← T15
+- [ ] T16 Sandbox Saferpay (ręcznie, `SAFERPAY_SRODOWISKO=test`; konfiguracja na produkcji
+      działa od 2026-12-08 — przyczyną ukrytej opcji były zmienne poza `EXTRA_SYSTEMD_ENV`) ← T15
+  - [x] BLIK — opłacone (potwierdził Właściciel/tester, 2026-12-08)
+  - [x] Karta z 3-D Secure — opłacona (jw.)
+  - [x] Anulowanie na stronie Saferpay → „Płatność nie doszła do skutku” (jw.)
+  - [x] Plik zamówienia w `dane/zamowienia/` ze statusem `oplacone` (jw.)
+  - [ ] Maile „OPŁACONE ONLINE” (winnica + klient), po jednym komplecie na płatność — **blokuje
+        brak SMTP na produkcji** (`TODO.md` #41): w pliku zamówienia `blad_maila: BrakKonfiguracji`
+        przy powrocie i przy powiadomieniu, `maile_wyslane: false`. Po naprawie dosłać przez
+        ponowne otwarcie `platnosc.html?nr=…&k=…`
+  - [ ] Zamknięcie karty przed powrotem → potwierdzenie samym powiadomieniem Saferpay
+  - [ ] Apple Pay / Google Pay na terminalu testowym
+  - [ ] Punkty z sekcji 10: PLN dla każdej z 5 metod, które metody wracają `CAPTURED` a które
+        `AUTHORIZED`, ścieżka pola liability shift w Assert, czas ważności tokenu
 - [ ] T17 Przegląd w przeglądarce: formularz i `platnosc.html` w `classic` i `dark`, 390 px,
       konsola — **po zgodzie użytkownika** na automatyzację albo ręcznie ← T15
 
@@ -474,6 +486,15 @@ Zadania atomowe (jeden plik albo jedna zmiana logiczna). „← #N” = zależy 
       (`zamowienia.py`) razem ← T16, T17
 
 ## Changelog
+
+### 2026-12-08 (8) — T16 częściowo
+- Sandbox: BLIK, karta z 3-D Secure i anulowanie przeszły; plik zamówienia ze statusem
+  `oplacone` potwierdzony. Otwarte: maile, zamknięcie karty przed powrotem (powiadomienie),
+  portfele, punkty z sekcji 10.
+- `/zdrowie` zwraca `platnosci_online` i `platnosci_powod` (commit `9af1af9`).
+- Maile nie wyszły: na produkcji brak `CONTACT_SMTP_HOST`, `CONTACT_TO`, `CONTACT_FROM`
+  (jest tylko `CONTACT_CAPTCHA_SECRET`) — `TODO.md` #41. Płatność i deduplikacja zadziałały
+  poprawnie (drugie wywołanie bez ponownego Assert/Capture). Wracamy po spotkaniu z klientem.
 
 ### 2026-12-08 (7) — handoff: stan na koniec sesji
 - Zrobione i na `master` (origin): `46b23fc` (płatności online, szkic D9), `c70a0b4` (dostęp testowy).

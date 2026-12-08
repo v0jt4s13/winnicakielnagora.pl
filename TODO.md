@@ -13,7 +13,7 @@ Podział na trzy pliki:
 - **`TODO-sklep.md`** — plan uruchomienia sklepu (od 2026-12-02); pytania do Właściciela
   w `PYTANIA-sklep-etap0.md`.
 
-Ostatnia aktualizacja: **2026-12-03**.
+Ostatnia aktualizacja: **2026-12-08**.
 
 ## Do dodania / uzupelnienia
 
@@ -22,6 +22,26 @@ Skill
 Global CLAUDE.md + pamięć realnie załatwiają „pamiętaj za każdym razem" — ładują się do kontekstu na starcie każdej sesji. Istnieje już pusty katalog ~/.claude/skills/frontend-design/. Skill ma sens, jeśli chcesz coś wywoływalnego (/frontend-design) z pełnym szablonem startowym HTML (paleta + przełącznik + reset + siatka). Mogę go zbudować — powiedz tylko, czy ma być sam „motyw light/dark", czy szerszy scaffold nowej strony.
 
 ## Do naprawy
+
+### 41. Produkcja bez konfiguracji SMTP — nie wychodzi żaden mail (2026-12-08)
+
+Wykryte przy testach płatności online (SPEC-014, T16). `systemctl show winnicakielnagora -p Environment`
+pokazuje z rodziny `CONTACT_*` **tylko** `CONTACT_CAPTCHA_SECRET`. Brakuje wymaganych
+`CONTACT_SMTP_HOST`, `CONTACT_TO`, `CONTACT_FROM` (oraz `CONTACT_SMTP_PORT`, `CONTACT_SMTP_SSL`,
+loginu: para `CONTACT_SMTP_USER` + `CONTACT_SMTP_PASSWORD` albo dane SMTP wpisane w panelu).
+Skutek: `kontakt.BrakKonfiguracji` — nie działa formularz kontaktowy, zamówienia płatne
+przy odbiorze dają 503, a zamówienia opłacone online zostają z `maile_wyslane: false`
+(zdarzenie `blad_maila` w pliku zamówienia).
+
+Do zrobienia (po rozmowie z klientem — skąd dane SMTP):
+- dopisać zmienne **do środka** jednej linii `EXTRA_SYSTEMD_ENV='… …'`, potem `update`;
+- dosłać maile opłaconych zamówień testowych: otworzyć
+  `https://winnicakielnagora.pl/platnosc.html?nr=<numer>&k=<"klucz" z pliku>` — dotyczy
+  `WKG-261208-3EB7` (karta) i zamówienia BLIK z tego samego dnia; sprawdzić w pliku
+  zdarzenie `maile` i `maile_wyslane: true`;
+- odhaczyć w SPEC-014 T16 pozycję „Maile OPŁACONE ONLINE”;
+- rozważyć pole `smtp` / `smtp_powod` w `/zdrowie` (jak `platnosci_powod`), żeby ten brak był
+  widoczny od razu.
 
 ### 25. Otwarte bullety z audytu projektanta (2026-09-02)
 
