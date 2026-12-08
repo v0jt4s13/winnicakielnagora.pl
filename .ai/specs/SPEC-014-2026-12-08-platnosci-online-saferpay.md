@@ -345,6 +345,7 @@ terminal testowy nie ma Apple Pay). E-maile od Saferpay
 | `SAFERPAY_API_UZYTKOWNIK`, `SAFERPAY_API_HASLO` | env, **sekret** | użytkownik techniczny JSON API (STOP #1 — nigdy w repo, nie w logach) |
 | `SAFERPAY_METODY`, `SAFERPAY_PORTFELE` | env, opcjonalnie | listy po przecinku; domyślnie `BLIK,VISA,MASTERCARD` i `APPLEPAY,GOOGLEPAY` (D3); wolno tylko zawęzić — wartość spoza D3 jest ignorowana |
 | `PLATNOSCI_ADRES_PUBLICZNY` | env | bezwzględny adres HTTPS witryny, bez `/` na końcu; produkcja: `https://winnicakielnagora.pl` (D5) → `ReturnUrl` = `https://winnicakielnagora.pl/platnosc.html?nr=…&k=…` |
+| `KOSZYK_TYLKO_TEST` / `ZAMOWIENIA_TYLKO_TEST` | `main.js` / `zamowienia.py` | dostęp testowy: koszyk i zamówienia tylko z ciasteczkiem `winnica-koszyk-test=test` (`?koszyk=test`); bez niego 403. Do startu `true`, zmieniane razem |
 | `ZAMOWIENIA_SCIEZKA` | env | katalog plików zamówień poza katalogiem wdrożenia (wzór `CENNIK_SCIEZKA`); lokalnie domyślnie `data/zamowienia/` w `.gitignore` |
 
 Brak którejkolwiek z wymaganych → `online: false`, reszta sklepu działa jak dziś.
@@ -468,9 +469,19 @@ Zadania atomowe (jeden plik albo jedna zmiana logiczna). „← #N” = zależy 
 
 **Start** (poza kodem)
 - [ ] T18 D9 (regulamin, polityka od prawnika), domena w korzeniu (sekcja 10 pkt 8), env
-      produkcyjne, płatność na małą kwotę + zwrot, otwarcie dla klientów ← T16, T17
+      produkcyjne, płatność na małą kwotę + zwrot, otwarcie dla klientów: zdjęcie dostępu
+      testowego — `KOSZYK_TYLKO_TEST = false` (`main.js`) i `ZAMOWIENIA_TYLKO_TEST = False`
+      (`zamowienia.py`) razem ← T16, T17
 
 ## Changelog
+
+### 2026-12-08 (6) — dostęp testowy `?koszyk=test`
+- Koszyk (ikona, panel, „Dodaj”) i `POST /api/zamowienie` tylko w przeglądarce z ciasteczkiem
+  sesyjnym `winnica-koszyk-test=test` ustawianym przez `?koszyk=test` (`?koszyk=koniec` usuwa).
+  Bez ciasteczka: koszyka nie widać, serwer 403. Potwierdzanie płatności (`/api/platnosc/*`)
+  bez zmian — powiadomienie Saferpay nie ma ciasteczek, a powrót klienta i tak niesie `k`.
+- Przełączniki `KOSZYK_TYLKO_TEST` (`main.js`) i `ZAMOWIENIA_TYLKO_TEST` (`zamowienia.py`);
+  zgodność pilnowana w `tools/test-routing.py`; testy HTTP w `tools/test-platnosci.py`.
 
 ### 2026-12-08 (5) — D9: szkic zapisów prawnych
 - `regulamin.html`: płatność online (operator, metody, PLN, pobranie przy zatwierdzeniu),

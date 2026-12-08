@@ -104,6 +104,19 @@ class PlatnoscOnlineNiedostepna(RuntimeError):
 
 # --- konfiguracja ------------------------------------------------------------
 
+# Dostep testowy (decyzja 2026-12-08): zamowienia (takze online, SPEC-014) przyjmujemy tylko
+# od przegladarki z ciasteczkiem sesyjnym ustawianym przez `?koszyk=test` (main.js,
+# KOSZYK_TYLKO_TEST). Proste ukrycie przed startem, nie uwierzytelnienie. Start sprzedazy:
+# False tutaj i KOSZYK_TYLKO_TEST = false w main.js (zawsze razem). Potwierdzanie platnosci
+# (/api/platnosc/*) celowo NIE jest tym objete — powiadomienie Saferpay nie ma ciasteczek.
+ZAMOWIENIA_TYLKO_TEST = True
+CIASTECZKO_TESTU = "winnica-koszyk-test"
+
+
+def dostep_dozwolony(ciasteczko: str | None) -> bool:
+    return not ZAMOWIENIA_TYLKO_TEST or ciasteczko == "test"
+
+
 def numer_konta() -> str:
     """Numer z panelu; zapasowo ZAMOWIENIA_NUMER_KONTA (SPEC-012)."""
     return sprzedawca.numer_konta()

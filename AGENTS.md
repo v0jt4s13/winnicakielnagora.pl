@@ -528,6 +528,11 @@ można by opisać osobno. Scenariusz jest więc jedynym miejscem, gdzie widać, 
   ścieżki: Saferpay musi wywołać publiczny adres (`PLATNOSCI_ADRES_PUBLICZNY`).
 - **Koszyk widać tylko przy `KOSZYK_WLACZONY` i tylko na pozycjach z `sprzedaz_online`.** Podgląd
   lokalny przed startem: SPEC-011, sekcja 6 („Podgląd lokalny”).
+- **Do startu koszyk i zamówienia działają tylko po wejściu przez `?koszyk=test`** (np.
+  `https://winnicakielnagora.pl/?koszyk=test`) — ciasteczko sesyjne; bez niego koszyka nie widać,
+  a `POST /api/zamowienie` daje 403. `KOSZYK_WLACZONY` jest dziś **wyliczane** z tego ciasteczka.
+  Start = `KOSZYK_TYLKO_TEST = false` (`main.js`) i `ZAMOWIENIA_TYLKO_TEST = False`
+  (`zamowienia.py`) razem — `.ai/GUARDRAILS.md` granica #6.
 - **Zmiana formularza zamówienia lub panelu koszyka = szablon `htmlPaneluKoszyka()` w `main.js`**,
   nie `sklep.html` — panel jest wstawiany z JS na wszystkich 15 stronach (SPEC-013; 15. to `platnosc.html`, SPEC-014). Nowa
   strona z nagłówkiem potrzebuje `#cart-button` i 12 ikon (`.ai/standards/content/menu-i-stopka.md`).

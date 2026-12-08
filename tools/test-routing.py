@@ -8,6 +8,7 @@ i sprawdzamy same decyzje: ktory plik zostanie oddany i z jakim kodem.
 Uruchomienie: python3 tools/test-routing.py
 """
 import json
+import re
 import sys
 import types
 from pathlib import Path
@@ -401,6 +402,12 @@ def sprawdz_zamowienie() -> int:
 
     try:
         wsgi.zamowienia.zloz = atrapa_ok
+        # Dostep testowy ?koszyk=test: bez ciasteczka 403, zanim zloz() zostanie wywolane.
+        zadanie.cookies = {}
+        odp = wsgi.zamowienie()
+        sprawdz("bez ciasteczka testu: 403 i zloz() nie wolane",
+                odp.kod == 403 and not przekazane)
+        zadanie.cookies = {wsgi.zamowienia.CIASTECZKO_TESTU: "test"}
         odp = wsgi.zamowienie()
         sprawdz("sukces: 200", odp.kod == 200)
         sprawdz("IP z ostatniego X-Forwarded-For za loopbackiem", przekazane["ip"] == "198.51.100.2")
@@ -524,6 +531,14 @@ def sprawdz_platnosci() -> int:
     sprawdz("wsgi.py: bez wywolan Saferpay i zapisu zamowien (tylko platnosci.potwierdz)",
             "saferpay." not in zrodlo and "zamowienia_zapis" not in zrodlo
             and zrodlo.count("platnosci.potwierdz(") == 2)
+    # Dostep testowy ?koszyk=test: przelacznik frontu i serwera zawsze w tej samej pozycji,
+    # inaczej koszyk widac, a zamowienia nie przechodza (albo na odwrot).
+    js = (PROJEKT / "assets" / "js" / "main.js").read_text(encoding="utf-8")
+    front = re.search(r"^const KOSZYK_TYLKO_TEST = (true|false);", js, re.M)
+    sprawdz("KOSZYK_TYLKO_TEST (main.js) == ZAMOWIENIA_TYLKO_TEST (zamowienia.py)",
+            front is not None and (front.group(1) == "true") == wsgi.zamowienia.ZAMOWIENIA_TYLKO_TEST)
+    sprawdz("ta sama nazwa ciasteczka testu w main.js i zamowienia.py",
+            f'const CIASTECZKO_TESTU = "{wsgi.zamowienia.CIASTECZKO_TESTU}";' in js)
     return bledy
 
 

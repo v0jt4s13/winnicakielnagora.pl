@@ -389,6 +389,10 @@ def zamowienie_opcje():
 
 @app.route("/api/zamowienie", methods=["POST"])
 def zamowienie():
+    if not zamowienia.dostep_dozwolony(request.cookies.get(zamowienia.CIASTECZKO_TESTU)):
+        return _json({"ok": False, "komunikat": (
+            "Zamówienia przez stronę nie są jeszcze dostępne. "
+            f"Zadzwoń: {_telefon_winnicy()}.")}, 403)
     if request.content_length and request.content_length > kontakt.MAX_CIAZAR_ZADANIA:
         return _json({"ok": False, "komunikat": "Zamówienie jest za duże."}, 413)
     dane = request.get_json(silent=True)

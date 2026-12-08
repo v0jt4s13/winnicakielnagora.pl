@@ -99,6 +99,13 @@ Gdy wartości są w konflikcie, rozstrzyga ta kolejność:
      gdy w panelu pozycja dostanie `sprzedaz_online`.
    - `sprzedaz_online: true` na pozycji w `data/wina.json` (panel) → tylko taka karta dostaje
      „Dodaj” i cenę netto. Pozostałe pozycje wyglądają jak w cenniku.
+   - **Dostęp testowy** (2026-12-08): `KOSZYK_TYLKO_TEST = true` (`main.js`) +
+     `ZAMOWIENIA_TYLKO_TEST = True` (`zamowienia.py`) → koszyk, „Dodaj” i `POST /api/zamowienie`
+     działają tylko w przeglądarce z ciasteczkiem sesyjnym `winnica-koszyk-test=test`, ustawianym
+     przez wejście na `?koszyk=test` (`?koszyk=koniec` usuwa). Bez ciasteczka serwer zwraca 403.
+     To ukrycie przed startem, **nie** uwierzytelnienie. Oba przełączniki zmieniaj **razem** —
+     pilnuje tego `tools/test-routing.py`. `/api/platnosc/*` celowo poza blokadą (powiadomienie
+     Saferpay nie ma ciasteczek).
 
    Koszyk na `index.html` zostaje ukryty (markup nietknięty). **NIGDY** nie usuwaj kodu koszyka
    ani nie „porządkuj" go bez decyzji Właściciela. Płatności online — SPEC-014 (Saferpay); kurier to etap 3

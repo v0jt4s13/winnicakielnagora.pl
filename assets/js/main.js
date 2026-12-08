@@ -97,7 +97,25 @@ const STAWKA_VAT_DOMYSLNA = 0.23;
 //                      jak cennik, a widać tylko pusty koszyk w nagłówku.
 // Procedura startu sprzedaży: SPEC-011, sekcja 8; flagi: GUARDRAILS → granica #6.
 const SKLEP_WLACZONY = true;
-const KOSZYK_WLACZONY = true;
+
+// Dostęp testowy (decyzja 2026-12-08): koszyk i płatności (także online, SPEC-014) widzi
+// tylko ten, kto wszedł przez adres z `?koszyk=test` — dostaje ciasteczko sesyjne (znika po
+// zamknięciu przeglądarki). `?koszyk=koniec` je usuwa. To ukrycie, nie uwierzytelnienie:
+// serwer sprawdza to samo ciasteczko w POST api/zamowienie (`zamowienia.dostep_dozwolony`).
+// Start sprzedaży dla wszystkich = KOSZYK_TYLKO_TEST = false tutaj
+// i ZAMOWIENIA_TYLKO_TEST = False w zamowienia.py (zawsze razem).
+const KOSZYK_TYLKO_TEST = true;
+const CIASTECZKO_TESTU = "winnica-koszyk-test";
+
+function dostepTestowyKoszyka() {
+  const parametr = new URLSearchParams(window.location.search).get("koszyk");
+  const atrybuty = `; path=/; SameSite=Lax${window.location.protocol === "https:" ? "; Secure" : ""}`;
+  if (parametr === "test") document.cookie = `${CIASTECZKO_TESTU}=test${atrybuty}`;
+  if (parametr === "koniec") document.cookie = `${CIASTECZKO_TESTU}=${atrybuty}; Max-Age=0`;
+  return document.cookie.split("; ").includes(`${CIASTECZKO_TESTU}=test`);
+}
+
+const KOSZYK_WLACZONY = !KOSZYK_TYLKO_TEST || dostepTestowyKoszyka();
 
 // Korzen witryny liczony z adresu tego skryptu (assets/js/main.js). Dzieki temu
 // te same pliki dzialaja na stronie glownej i w podkatalogu wina/, a takze gdyby

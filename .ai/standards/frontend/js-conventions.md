@@ -42,6 +42,9 @@ document.addEventListener("DOMContentLoaded", () => {
 - **`localStorage` tylko za zgodą Właściciela.** Dziś trzy klucze: `winery-style` (motyw),
   `winnica-age-verified` (bramka wieku) i `winnica-koszyk` (koszyk: `{v:1, pozycje:{id: ilość}}`,
   SPEC-011). Bez cen i danych osobowych; nieczytelny zapis = pusty stan.
+- **Ciasteczka tylko za zgodą Właściciela.** Dziś jedno: `winnica-koszyk-test=test` — sesyjne,
+  `path=/`, `SameSite=Lax` (+ `Secure` na HTTPS), ustawiane przez `?koszyk=test`
+  (`dostepTestowyKoszyka()`); czyta je też serwer. Zniknie przy starcie sprzedaży.
 - **Dane produktu bierz z cennika** (`winoWgId(id)`), nie z tekstu ani `data-price` w DOM —
   karta niesie tylko `data-id`; ceny w koszyku liczy `Produkty.policzCeny` / `podsumujKoszyk`.
 - **Ceny formatuj przez `Produkty.formatujCene()`** — jedyna funkcja formatująca kwoty

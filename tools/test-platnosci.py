@@ -509,8 +509,30 @@ def test_http() -> None:
     sprawdz("HTTP potwierdz przy awarii Saferpay -> 503 status blad",
             r.status_code == 503 and r.get_json() == {"status": "blad"})
 
+    # Dostep testowy (?koszyk=test): bez ciasteczka zamowienie odrzucone, zanim cokolwiek powstanie.
+    atrapa.ustaw("PaymentPage/Initialize", INIT_OK)
+    atrapa.zadania.clear()
+    przed = set(zamowienia_zapis.katalog().glob("*.json"))
+    r = klient.post("/api/zamowienie", json=zamowienie())
+    sprawdz("HTTP zamowienie bez ciasteczka testu -> 403, bez Saferpay i bez pliku",
+            r.status_code == 403 and atrapa.zadania == []
+            and set(zamowienia_zapis.katalog().glob("*.json")) == przed)
+    klient.set_cookie(zamowienia.CIASTECZKO_TESTU, "zle")
+    r = klient.post("/api/zamowienie", json=zamowienie())
+    sprawdz("HTTP zamowienie ze zlym ciasteczkiem -> 403", r.status_code == 403)
+    klient.set_cookie(zamowienia.CIASTECZKO_TESTU, "test")
+    r = klient.post("/api/zamowienie", json=zamowienie())
+    sprawdz("HTTP zamowienie z ciasteczkiem testu -> przekierowanie do Saferpay",
+            r.status_code == 200 and r.get_json()["przekierowanie"] == INIT_OK[1]["RedirectUrl"])
+    zamowienia.ZAMOWIENIA_TYLKO_TEST = False
+    klient.delete_cookie(zamowienia.CIASTECZKO_TESTU)
+    r = klient.post("/api/zamowienie", json=zamowienie())
+    sprawdz("HTTP po starcie (ZAMOWIENIA_TYLKO_TEST = False) bez ciasteczka -> 200",
+            r.status_code == 200)
+    zamowienia.ZAMOWIENIA_TYLKO_TEST = True
+    klient.set_cookie(zamowienia.CIASTECZKO_TESTU, "test")
+
     wylacz_saferpay()
-    w = kontakt.nowe_wyzwanie()
     r = klient.post("/api/zamowienie", json=zamowienie())
     sprawdz("HTTP online bez konfiguracji -> 503 z komunikatem",
             r.status_code == 503 and "Płatności online chwilowo nie działają" in r.get_json()["komunikat"])
