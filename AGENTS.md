@@ -533,6 +533,10 @@ można by opisać osobno. Scenariusz jest więc jedynym miejscem, gdzie widać, 
   a `POST /api/zamowienie` daje 403. `KOSZYK_WLACZONY` jest dziś **wyliczane** z tego ciasteczka.
   Start = `KOSZYK_TYLKO_TEST = false` (`main.js`) i `ZAMOWIENIA_TYLKO_TEST = False`
   (`zamowienia.py`) razem — `.ai/GUARDRAILS.md` granica #6.
+- **Zmienne produkcyjne tylko w `EXTRA_SYSTEMD_ENV='…'`.** Nowa zmienna (`SAFERPAY_*`,
+  `CONTACT_*`, `PLATNOSCI_*`, `ZAMOWIENIA_*`) musi być wewnątrz tej jednej linii w
+  `production_projects/winnicakielnagora.env`, bez spacji w wartości, a potem `update`.
+  Osobne linie nie trafiają do gunicorna. Przy braku objawu sprawdź `/zdrowie`.
 - **Testy HTTP zamówień potrzebują ciasteczka testu.** Każde nowe wywołanie `POST /api/zamowienie`
   w testach ustaw `klient.set_cookie("winnica-koszyk-test", "test")` albo `zadanie.cookies`,
   inaczej dostaniesz 403 zamiast sprawdzanej ścieżki.

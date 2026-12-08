@@ -487,6 +487,14 @@ Zadania atomowe (jeden plik albo jedna zmiana logiczna). „← #N” = zależy 
 
 ## Changelog
 
+### 2026-12-08 (9) — handoff: stan i wnioski na następną sesję
+- Stan w repo: `master` = `origin/master` = `6267ce7`. Kod płatności, testy, dokumentacja i szkic D9 są zacommitowane.
+- Zweryfikowane na koncie testowym: BLIK, karta z 3-D Secure, anulowanie, plik zamówienia `oplacone`.
+- Blokada: brak SMTP na produkcji (`TODO.md` #41). Płatność przechodzi, maile nie wychodzą.
+- Wniosek: opcja online znika, gdy zmienna nie trafi do `EXTRA_SYSTEMD_ENV='…'`. `/zdrowie`
+  pokazuje to w `platnosci_powod`. Nowe zmienne dopisuj tylko do środka tej linii i rób `update`.
+- Wniosek: powiadomienie Saferpay nie ma podpisu. Wynik zawsze z `Assert`, nigdy z samego wywołania.
+
 ### 2026-12-08 (8) — T16 częściowo
 - Sandbox: BLIK, karta z 3-D Secure i anulowanie przeszły; plik zamówienia ze statusem
   `oplacone` potwierdzony. Otwarte: maile, zamknięcie karty przed powrotem (powiadomienie),
