@@ -533,6 +533,9 @@ można by opisać osobno. Scenariusz jest więc jedynym miejscem, gdzie widać, 
   a `POST /api/zamowienie` daje 403. `KOSZYK_WLACZONY` jest dziś **wyliczane** z tego ciasteczka.
   Start = `KOSZYK_TYLKO_TEST = false` (`main.js`) i `ZAMOWIENIA_TYLKO_TEST = False`
   (`zamowienia.py`) razem — `.ai/GUARDRAILS.md` granica #6.
+- **Testy HTTP zamówień potrzebują ciasteczka testu.** Każde nowe wywołanie `POST /api/zamowienie`
+  w testach ustaw `klient.set_cookie("winnica-koszyk-test", "test")` albo `zadanie.cookies`,
+  inaczej dostaniesz 403 zamiast sprawdzanej ścieżki.
 - **Zmiana formularza zamówienia lub panelu koszyka = szablon `htmlPaneluKoszyka()` w `main.js`**,
   nie `sklep.html` — panel jest wstawiany z JS na wszystkich 15 stronach (SPEC-013; 15. to `platnosc.html`, SPEC-014). Nowa
   strona z nagłówkiem potrzebuje `#cart-button` i 12 ikon (`.ai/standards/content/menu-i-stopka.md`).

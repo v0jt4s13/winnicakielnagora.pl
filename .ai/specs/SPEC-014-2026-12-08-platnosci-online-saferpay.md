@@ -475,6 +475,14 @@ Zadania atomowe (jeden plik albo jedna zmiana logiczna). „← #N” = zależy 
 
 ## Changelog
 
+### 2026-12-08 (7) — handoff: stan na koniec sesji
+- Zrobione i na `master` (origin): `46b23fc` (płatności online, szkic D9), `c70a0b4` (dostęp testowy).
+- Zweryfikowane testami: `tools/test-platnosci.py`, `tools/test-zamowienie.py`, `tools/test-routing.py`
+  (po ostatniej zmianie bramki). Pozostałe zestawy zielone przed tą zmianą, nie uruchamiane po niej.
+- NIE zweryfikowane: sandbox Saferpay (T16), przegląd w przeglądarce (T17), ukrywanie koszyka
+  w prawdziwej przeglądarce, wdrożenie na serwer (brak zmiennych `SAFERPAY_*` na produkcji).
+- Otwarte: przegląd prawnika (D9, miejsca `[UZUPEŁNIA PRAWNIK]`), domena w korzeniu aplikacji, T18.
+
 ### 2026-12-08 (6) — dostęp testowy `?koszyk=test`
 - Koszyk (ikona, panel, „Dodaj”) i `POST /api/zamowienie` tylko w przeglądarce z ciasteczkiem
   sesyjnym `winnica-koszyk-test=test` ustawianym przez `?koszyk=test` (`?koszyk=koniec` usuwa).
