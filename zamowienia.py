@@ -131,10 +131,27 @@ def adres_publiczny() -> str:
     return os.environ.get("PLATNOSCI_ADRES_PUBLICZNY", "").strip().rstrip("/")
 
 
-def online_dostepne() -> bool:
+def powod_braku_online() -> str | None:
+    """Dlaczego opcja `online` jest ukryta — None, gdy wszystko gotowe. Do /zdrowie.
+
+    Same nazwy zmiennych i opis problemu, nigdy wartosci (sekrety, STOP #1).
+    """
     adres = adres_publiczny()
-    return (adres.startswith("https://") and saferpay.wlaczony()
-            and zamowienia_zapis.dostepny())
+    if not adres:
+        return "brak PLATNOSCI_ADRES_PUBLICZNY"
+    if not adres.startswith("https://"):
+        return "PLATNOSCI_ADRES_PUBLICZNY musi zaczynac sie od https://"
+    try:
+        saferpay.konfiguracja()
+    except saferpay.BrakKonfiguracji as blad:
+        return str(blad)
+    if not zamowienia_zapis.dostepny():
+        return f"katalog zamowien niezapisywalny: {zamowienia_zapis.katalog()}"
+    return None
+
+
+def online_dostepne() -> bool:
+    return powod_braku_online() is None
 
 
 def adresy_platnosci(nr: str, klucz: str) -> tuple[str, str]:

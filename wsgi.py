@@ -282,6 +282,11 @@ def zdrowie():
     if powod:
         # Sam powod, nigdy wartosc hasha.
         odpowiedz["panel_powod"] = powod
+    # Platnosci online (SPEC-014): czy opcja jest widoczna, a jesli nie — dlaczego.
+    powod_online = zamowienia.powod_braku_online()
+    odpowiedz["platnosci_online"] = not powod_online
+    if powod_online:
+        odpowiedz["platnosci_powod"] = powod_online
     return _json(odpowiedz)
 
 

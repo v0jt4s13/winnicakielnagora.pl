@@ -229,6 +229,21 @@ def test_konfiguracja() -> None:
     sprawdz("adres bez https: online false", zamowienia.opcje()["online"] is False)
     os.environ["PLATNOSCI_ADRES_PUBLICZNY"] = adres
 
+    sprawdz("powod: komplet konfiguracji -> None", zamowienia.powod_braku_online() is None)
+    os.environ["SAFERPAY_TERMINAL_ID"] = "1234"
+    sprawdz("powod: zly TerminalId, bez wartosci",
+            zamowienia.powod_braku_online() == "SAFERPAY_TERMINAL_ID to 8 cyfr")
+    os.environ.pop("SAFERPAY_API_HASLO")
+    os.environ.pop("SAFERPAY_TERMINAL_ID")
+    powod = zamowienia.powod_braku_online() or ""
+    sprawdz("powod: brakujace zmienne po nazwie, bez sekretow",
+            "SAFERPAY_API_HASLO" in powod and "SAFERPAY_TERMINAL_ID" in powod
+            and "tajne-haslo" not in powod)
+    wlacz_saferpay()
+    os.environ["PLATNOSCI_ADRES_PUBLICZNY"] = "http://x"
+    sprawdz("powod: adres bez https", "https://" in (zamowienia.powod_braku_online() or ""))
+    os.environ["PLATNOSCI_ADRES_PUBLICZNY"] = adres
+
     sprawdz("kwota w groszach 90.00", saferpay.kwota_w_groszach(Decimal("90.00")) == 9000)
     sprawdz("kwota w groszach 132.19", saferpay.kwota_w_groszach(Decimal("132.19")) == 13219)
 
@@ -484,6 +499,10 @@ def test_http() -> None:
     atrapa.ustaw("PaymentPage/Assert", assert_ok("AUTHORIZED"))
     atrapa.ustaw("Transaction/Capture", CAPTURE_OK)
 
+    r = klient.get("/zdrowie")
+    sprawdz("HTTP /zdrowie: platnosci_online true, bez powodu i bez sekretow",
+            r.get_json()["platnosci_online"] is True and "platnosci_powod" not in r.get_json()
+            and b"tajne-haslo" not in r.data and b"API_123456" not in r.data)
     r = klient.get("/api/zamowienie/opcje")
     sprawdz("HTTP opcje: online true", r.get_json() == {"przelew": False, "online": True})
     r = klient.post("/api/platnosc/potwierdz", json={"nr": nr, "k": "zly"})
@@ -533,6 +552,9 @@ def test_http() -> None:
     klient.set_cookie(zamowienia.CIASTECZKO_TESTU, "test")
 
     wylacz_saferpay()
+    z = klient.get("/zdrowie").get_json()
+    sprawdz("HTTP /zdrowie bez Saferpay: platnosci_online false z nazwami zmiennych",
+            z["platnosci_online"] is False and "SAFERPAY_CUSTOMER_ID" in z["platnosci_powod"])
     r = klient.post("/api/zamowienie", json=zamowienie())
     sprawdz("HTTP online bez konfiguracji -> 503 z komunikatem",
             r.status_code == 503 and "Płatności online chwilowo nie działają" in r.get_json()["komunikat"])
