@@ -174,10 +174,14 @@ Spec `SPEC-011-…` + ADR przed kodem; nowa zależność i zapis zamówień wyma
 i zmian w GUARDRAILS (BLOCK #6, granica #3, wyjątek #3).
 
 - [ ] Dane z 0.2 (przewoźnik, koszty, operator, podstawa sprzedaży wysyłkowej)
-- [ ] **Operator płatności** + webhook (weryfikacja podpisu, podwójny webhook); sekrety tylko
-  w zmiennych środowiskowych (STOP #1); strony powrotu (sukces / anulowanie / błąd).
-- [ ] **Zapis zamówień** poza katalogiem wdrożenia (wzór `CENNIK_SCIEZKA`, zapis atomowy) — ADR;
-  w panelu lista zamówień i statusy (opłacone / wysłane / odebrane).
+- [x] **Operator płatności** — Saferpay Payment Page, **SPEC-014** (2026-12-08): kod, testy
+  atrapowe i ADR gotowe. Powiadomienie Saferpay nie ma podpisu — wynik zawsze z `Assert`;
+  podwójne wywołanie (powrót + powiadomienie) obsłużone blokadą. Zostało: testy w sandboksie,
+  regulamin (D9), domena w korzeniu — SPEC-014, sekcje 10–11.
+- [x] **Zapis zamówień** poza katalogiem wdrożenia — tylko zamówienia online
+  (`ZAMOWIENIA_SCIEZKA`, GUARDRAILS wyjątek #4).
+- [ ] Lista zamówień i statusy w panelu (opłacone / wysłane / odebrane), zwroty z panelu
+  (`Transaction/Refund`) — osobny spec; dziś zwroty ręcznie w Backoffice Saferpay.
 - [ ] **Wysyłka**: sposób dostawy w koszyku, adres, koszt i próg darmowej dostawy, limit butelek,
   kurier z weryfikacją wieku przy doręczeniu.
 - [ ] Regulamin: wysyłka, zwroty (czy wyjątek dla alkoholu — do sprawdzenia), reklamacje.

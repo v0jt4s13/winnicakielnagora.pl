@@ -112,6 +112,33 @@ Uwagi:
   Wartości SMTP nie mogą zawierać spacji, bo `EXTRA_SYSTEMD_ENV` jest dzielone po spacjach.
 - Połączenie SMTP zawsze używa TLS: `CONTACT_SMTP_SSL=1` dla SMTPS, w przeciwnym razie STARTTLS.
   Formularz nie zapisuje wiadomości lokalnie; treść trafia wyłącznie do skonfigurowanego odbiorcy.
+- **Płatności online Saferpay (SPEC-014)** — opcja „zapłać teraz online” pojawia się w formularzu
+  zamówienia dopiero, gdy ustawione są **wszystkie**:
+  `SAFERPAY_CUSTOMER_ID` (1–8 cyfr), `SAFERPAY_TERMINAL_ID` (8 cyfr),
+  `SAFERPAY_API_UZYTKOWNIK`, `SAFERPAY_API_HASLO` (użytkownik techniczny z Backoffice:
+  *Settings > JSON API basic authentication* — **sekret**, nigdy do repo),
+  `PLATNOSCI_ADRES_PUBLICZNY=https://winnicakielnagora.pl` (bez `/` na końcu, tylko HTTPS)
+  i `ZAMOWIENIA_SCIEZKA=/opt/apps/app_winnicakielnagora.pl/dane/zamowienia`.
+  `SAFERPAY_SRODOWISKO=test` (domyślnie) albo `produkcja`. Opcjonalnie `SAFERPAY_METODY`
+  i `SAFERPAY_PORTFELE` (np. `BLIK,VISA`) — tylko zawężają domyślne BLIK, Visa, Mastercard,
+  Apple Pay, Google Pay.
+
+  Katalog zamówień zawiera **dane osobowe** — aplikacja zakłada go z prawami 700, pliki 600:
+
+  ```bash
+  sudo mkdir -p /opt/apps/app_winnicakielnagora.pl/dane/zamowienia
+  sudo chown winnicakielnagora:winnicakielnagora /opt/apps/app_winnicakielnagora.pl/dane/zamowienia
+  sudo chmod 700 /opt/apps/app_winnicakielnagora.pl/dane/zamowienia
+  ```
+
+  Retencja: 5 lat od końca roku zamówienia, potem usunięcie ręczne (nazwy plików zaczynają się
+  od daty: `WKG-RRMMDD-…json`). Podkatalog `.blokady/` z pustymi plikami `*.lock` można czyścić
+  razem z zamówieniami.
+
+  **Warunek startu:** `https://winnicakielnagora.pl/` musi prowadzić do aplikacji w korzeniu
+  domeny (bez przedrostka `SCRIPT_NAME`), z ważnym certyfikatem, a
+  `/api/platnosc/powiadomienie` musi być osiągalne z internetu bez logowania — wywołuje je
+  serwer Saferpay. Zwroty robi Właściciel ręcznie w Backoffice Saferpay.
 
 > **`restart` nie wystarczy po zmianie `.env`.** `production_manager.sh` przepisuje unit
 > systemd (a więc linie `Environment=`) wyłącznie w `setup` i `update`. Samo

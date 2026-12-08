@@ -20,6 +20,8 @@ Naruszenie = natychmiastowy revert, bez dyskusji.
 
 > Projekt nie ma bazy ani lokalnego magazynu zgłoszeń. Formularz kontaktowy wysyła dane wyłącznie
 > do skonfigurowanego odbiorcy SMTP; nie loguj treści, danych kontaktowych ani sekretów.
+> Jedyny wyjątek to zamówienia opłacane online (SPEC-014) — pliki w `ZAMOWIENIA_SCIEZKA`
+> **poza repo**; dane Saferpay (`SAFERPAY_*`) wyłącznie w zmiennych środowiskowych.
 
 ### BLOCK — do not merge without fix
 
@@ -76,8 +78,11 @@ Gdy wartości są w konflikcie, rozstrzyga ta kolejność:
 2. `assets/css/custom.css` → **NIGDY** nie duplikuje klas z bundla Tailwinda; dopisuje tylko to,
    czego w bundlu nie ma.
 3. `wsgi.py` → poza panelem redakcyjnym nie dostaje logiki zapisu na dysk. Cienkie trasy
-   `/api/contact*` i `/api/zamowienie*` są dozwolone, ale walidacja, ceny i wysyłka mieszkają
-   w `kontakt.py` / `zamowienia.py`; wiadomości i zamówienia nie są zapisywane lokalnie. Panel jest jedynym miejscem zapisu na dysk.
+   `/api/contact*`, `/api/zamowienie*` i `/api/platnosc/*` są dozwolone, ale walidacja, ceny,
+   wysyłka i płatności mieszkają w `kontakt.py` / `zamowienia.py` / `platnosci.py` / `saferpay.py`.
+   Wiadomości i zamówienia płatne przy odbiorze nie są zapisywane. Zapis na dysk mają tylko
+   panel oraz **`zamowienia_zapis.py`** — wyłącznie zamówienia z płatnością online, wyłącznie
+   w `ZAMOWIENIA_SCIEZKA` poza katalogiem serwowanym (decyzja Właściciela D1, 2026-12-08, SPEC-014).
 4. `tools/` → skrypty uruchamiane ręcznie (optymalizacja zdjęć, testy, lokalny panel).
    **NIGDY** nie mogą być importowane przez `wsgi.py` — kod wspólny z produkcją mieszka
    w `cennik.py` w katalogu głównym. Z `tools/` serwer produkcyjny oddaje wyłącznie trzy pliki
@@ -96,7 +101,7 @@ Gdy wartości są w konflikcie, rozstrzyga ta kolejność:
      „Dodaj” i cenę netto. Pozostałe pozycje wyglądają jak w cenniku.
 
    Koszyk na `index.html` zostaje ukryty (markup nietknięty). **NIGDY** nie usuwaj kodu koszyka
-   ani nie „porządkuj" go bez decyzji Właściciela. Kurier i płatności online to etap 3
+   ani nie „porządkuj" go bez decyzji Właściciela. Płatności online — SPEC-014 (Saferpay); kurier to etap 3
    (`TODO-sklep.md`).
 
 ## Consistency rules
@@ -123,8 +128,14 @@ Gdy wartości są w konflikcie, rozstrzyga ta kolejność:
 2. **Koszyk w `localStorage`** (`winnica-koszyk`, same `id` + ilość; SPEC-011, P1) — wyłącznik
    `KOSZYK_TRWALY` w `main.js`. Ceny zawsze świeże z cennika, nigdy z zapisu.
 3. **Panel redakcyjny zapisuje pliki** — lokalnie bez logowania (nasłuch tylko na `127.0.0.1`),
-   na produkcji za HTTP Basic Auth. To jedyne miejsce w projekcie, które cokolwiek zapisuje
-   na dysk, i jedyny powód, dla którego produkcyjny serwer nie jest tylko-do-odczytu.
+   na produkcji za HTTP Basic Auth. Obok zapisu zamówień online (wyjątek #4) to jedyne miejsce
+   w projekcie, które cokolwiek zapisuje na dysk.
+4. **Zapis zamówień opłacanych online** (SPEC-014, D1, 2026-12-08) — `zamowienia_zapis.py`,
+   jeden plik JSON na zamówienie w `ZAMOWIENIA_SCIEZKA` (poza katalogiem wdrożenia i poza
+   `KATALOGI_PUBLICZNE`; lokalnie `data/zamowienia/` w `.gitignore`). Zapis atomowy pod `flock`,
+   prawa 600 / katalog 700. Pliki zawierają dane osobowe: **NIGDY** do repo, **NIGDY** przez HTTP,
+   retencja 5 lat od końca roku, potem usuwane ręcznie (D7). Zamówienia płatne przy odbiorze
+   nadal nie są zapisywane.
 
 ## Definition of "done"
 
@@ -146,7 +157,9 @@ Zmiana jest gotowa dopiero, gdy:
       `python3 tools/test-panel-auth.py` (dostęp do panelu na produkcji),
       `python3 tools/test-cennik-sciezka.py` (ścieżka żywego cennika),
       `python3 tools/test-contact.py` (walidacja formularza i wyzwania),
-      `python3 tools/test-uploads.py` (wgrywanie i usuwanie zdjęć w `uploads/`)
+      `python3 tools/test-uploads.py` (wgrywanie i usuwanie zdjęć w `uploads/`),
+      `python3 tools/test-zamowienie.py` (zamówienia, ceny z cennika),
+      `python3 tools/test-platnosci.py` (płatności online, Saferpay jako atrapa)
 
 > Nie ma lintera ani type-checkera. Testy pokrywają logikę, ale wygląd sprawdza wyłącznie
 > podgląd w przeglądarce.
@@ -232,5 +245,27 @@ Zmiana jest gotowa dopiero, gdy:
   albo przelew przed odbiorem.
 - **Dlaczego**: Właściciel odłożył kuriera i operatora płatności na ostatnią fazę; etap 1 nie
   dokłada zależności ani zapisu na dysk.
-- **Konsekwencja**: zamówienie żyje tylko w poczcie (utrata maila = utrata zamówienia);
-  zapis zamówień i płatności online — etap 3, `TODO-sklep.md`.
+- **Konsekwencja**: zamówienie żyje tylko w poczcie (utrata maila = utrata zamówienia).
+- **Status**: nadal obowiązuje dla płatności przy odbiorze i przelewu; płatność online
+  uzupełnia ją decyzja poniżej (SPEC-014).
+
+### Płatności online przez Saferpay Payment Page (SPEC-014, 2026-12-08)
+
+- **Wybór**: dodatkowa metoda „Zapłać teraz online” — przekierowanie na stronę płatności
+  Saferpay (JSON API 1.55, PLN; BLIK, Visa, Mastercard, Apple Pay, Google Pay). Pieniądze
+  pobierane od razu (Capture po autoryzacji, D2); zwroty ręcznie w Backoffice Saferpay.
+  Klient JSON API napisany na `urllib.request` — **bez nowej zależności**.
+- **Dlaczego**: winnica ma umowę na terminal wirtualny Saferpay; Payment Page trzyma dane kart
+  poza naszą stroną (najmniejszy zakres PCI DSS) i jedną integracją obsługuje BLIK, karty
+  i portfele. Decyzje D1–D8 Właściciela z 2026-12-08.
+- **Konsekwencja**:
+  - serwer zapisuje zamówienia online na dysk (wyjątek #4) — bez tego Token Saferpay nie ma
+    z czym się powiązać, bo powiadomienie Saferpay nie niesie danych ani podpisu;
+  - wynik płatności **zawsze** potwierdza serwer zapytaniem `PaymentPage/Assert`; ani powrót
+    przeglądarki, ani samo wywołanie powiadomienia nie są dowodem zapłaty;
+  - powrót i powiadomienie muszą dać **jedną** płatność i **jeden** komplet maili (blokada
+    pliku zamówienia + status) — pilnuje `tools/test-platnosci.py`;
+  - kwota idzie wyłącznie z cennika na serwerze (BLOCK #10) i jest porównywana z kwotą z Assert;
+  - sekrety `SAFERPAY_*` tylko w env (STOP #1); bez nich opcja online jest niewidoczna, a reszta
+    sklepu działa jak wcześniej;
+  - start wymaga domeny `https://winnicakielnagora.pl/` podpiętej w korzeniu aplikacji.

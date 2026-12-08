@@ -1,13 +1,15 @@
 # Motywy (`themeStyles`)
 
-Witryna ma pięć motywów: `classic`, `modern`, `rustic`, `light`, `dark`. Każdy to obiekt
-w `themeStyles` na górze `assets/js/main.js` z polem `colorScheme` oraz **tym samym kompletem
-31 zmiennych CSS** (HSL bez `hsl()`). `dark` jest jedynym motywem ciemnym i jedynym, który
+Witryna ma dwa motywy: `classic` i `dark` (decyzja: kst, 2026-09-18 — `modern`, `rustic`
+i `light` usunięte). Każdy to obiekt w `themeStyles` na górze `assets/js/main.js` z polem
+`colorScheme` oraz **tym samym kompletem 31 zmiennych CSS** (HSL bez `hsl()`). `dark` jest jedynym motywem ciemnym i jedynym, który
 witryna potrafi włączyć sama — po zmroku, przez `initTimeTheme()`.
 
 ## Reguła nadrzędna
 
-**Nowa zmienna CSS musi trafić do wszystkich pięciu motywów jednocześnie.**
+**Nowa zmienna CSS musi trafić do obu motywów jednocześnie.** Zanim ją dodasz, sprawdź,
+czy nie wystarczy istniejąca (np. strona płatności, SPEC-014, obeszła się `--card`,
+`--card-border` i `--destructive`).
 
 `setTheme` ustawia zmienne jako style inline na `document.documentElement` i **nigdy ich nie
 czyści**:
@@ -22,9 +24,9 @@ motywu — bez błędu w konsoli, za to z rozjechanymi kolorami.
 ## Sprawdzenie parytetu
 
 ```bash
-for t in classic modern rustic light dark; do
+for t in classic dark; do
   awk "/^  $t: \{/,/^  \},?\$/" assets/js/main.js | grep -c '"--'
-done   # pięć razy ta sama liczba
+done   # dwa razy ta sama liczba (dziś 31)
 ```
 
 ## Reguły
@@ -34,8 +36,8 @@ done   # pięć razy ta sama liczba
   wypadnie z systemu motywów.
 - Każdy motyw deklaruje `colorScheme` (`light` albo `dark`), a `setTheme` przekazuje tę
   wartość do `document.documentElement.style.colorScheme`.
-- Wybrany motyw ląduje w `localStorage["winery-style"]`; domyślny (brak wpisu) to `light`
-  (Forest Green, decyzja Właściciela 2026-09-11).
+- Wybrany motyw ląduje w `localStorage["winery-style"]`; domyślny (brak wpisu albo nieznana
+  nazwa, np. zapisany kiedyś `light`) to `classic` — `preferredTheme()`.
 - Automatyczne, chwilowe przełączenie wyglądu wywołuje `setTheme(style, false)`, żeby nie
   nadpisać ręcznie zapisanej preferencji. Nocna pora jest takim przełączeniem na `dark`;
   po wyjściu z niej wraca `preferredTheme()`.
@@ -45,9 +47,9 @@ done   # pięć razy ta sama liczba
 - Reguła czasowa motywu należy do osobnego `initTimeTheme()`, niezależnego od
   `initHeroImage()`. Podstrony odmian ładują `main.js`, ale nie mają `#hero-image`, więc
   inicjalizator obrazu nie może odpowiadać za wygląd całej witryny.
-- Każda zmiana kolorów lub CSS wymaga obejrzenia strony we **wszystkich pięciu** motywach.
+- Każda zmiana kolorów lub CSS wymaga obejrzenia strony w **obu** motywach.
 - Każdy motyw z `themeStyles` ma mieć pozycję w menu stylu (`.style-option[data-style]`
-  w `index.html`) — inaczej da się go włączyć tylko automatycznie albo przez `localStorage`.
+  w nagłówku każdej strony) — inaczej da się go włączyć tylko automatycznie albo przez `localStorage`.
 
 ## Why
 

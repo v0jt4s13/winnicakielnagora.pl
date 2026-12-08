@@ -278,13 +278,16 @@ def test_walidacja() -> None:
 # --- 10–14 -------------------------------------------------------------------------
 
 def test_konfiguracja_i_maile() -> None:
-    sprawdz("10. opcje bez numeru konta", zamowienia.opcje() == {"przelew": False})
+    sprawdz("10. opcje bez numeru konta", zamowienia.opcje() == {"przelew": False, "online": False})
     e = blad(zamowienie(platnosc="przelew"), wyjatek=zamowienia.PrzelewNiedostepny)
     sprawdz("10. przelew bez numeru konta -> PrzelewNiedostepny, bez wysylki", e is not None and wyslane == [])
+    e = blad(zamowienie(platnosc="online"), wyjatek=zamowienia.PlatnoscOnlineNiedostepna)
+    sprawdz("SPEC-014: online bez konfiguracji Saferpay -> PlatnoscOnlineNiedostepna, bez wysylki",
+            e is not None and wyslane == [])
 
     os.environ["ZAMOWIENIA_NUMER_KONTA"] = "12 3456 7890"
     try:
-        sprawdz("10. opcje z numerem konta", zamowienia.opcje() == {"przelew": True})
+        sprawdz("10. opcje z numerem konta", zamowienia.opcje() == {"przelew": True, "online": False})
         w = zloz(zamowienie(platnosc="przelew", uwagi="TAJNE UWAGI", termin="TAJNY TERMIN",
                             faktura={"nip": "6790174587", "nazwa": "TAJNA FIRMA", "adres": "A",
                                      "kod_pocztowy": "35-001", "miejscowosc": "Rzeszów"}))
@@ -375,7 +378,7 @@ def test_dane_sprzedawcy() -> None:
                                 "forma_prawna": "sp. z o.o."}), encoding="utf-8")
     os.environ.pop("ZAMOWIENIA_NUMER_KONTA", None)
     try:
-        sprawdz("SPEC-012: opcje z numerem z panelu, bez env", zamowienia.opcje() == {"przelew": True})
+        sprawdz("SPEC-012: opcje z numerem z panelu, bez env", zamowienia.opcje() == {"przelew": True, "online": False})
         w = zloz(zamowienie(platnosc="przelew"))
         klient = wyslane[1]["tresc"]
         sprawdz("SPEC-012: przelew na numer z panelu", f"nr konta: {iban}" in klient)
@@ -394,7 +397,7 @@ def test_dane_sprzedawcy() -> None:
     finally:
         os.environ.pop("ZAMOWIENIA_NUMER_KONTA", None)
         plik.unlink(missing_ok=True)
-    sprawdz("SPEC-012: bez pliku i env przelew wylaczony", zamowienia.opcje() == {"przelew": False})
+    sprawdz("SPEC-012: bez pliku i env przelew wylaczony", zamowienia.opcje() == {"przelew": False, "online": False})
 
 
 def main() -> int:

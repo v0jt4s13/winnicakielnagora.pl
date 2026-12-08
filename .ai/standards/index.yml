@@ -13,7 +13,7 @@ content:
   html-editing:
     description: Zasady edycji index.html — punktowe zmiany, wcięcia, ikony <symbol>, kotwice zamiast numerów linii
   menu-i-stopka:
-    description: Menu i stopka skopiowane do index, sklep, noclegi i wina/*.html — każda zmiana etykiety/linku w każdym pliku, tabela celów i polecenie kontrolne
+    description: Menu i stopka skopiowane do 15 stron (index, sklep, noclegi, odmiany, regulamin, polityka, platnosc, wina/*.html) — każda zmiana w każdym pliku, nowa strona = kopia istniejącej, polecenie kontrolne
   wina-json:
     description: data/wina.json jako jedyne źródło asortymentu i cen; zapisujemy tylko brutto, resztę wyliczamy
 
@@ -23,7 +23,7 @@ frontend:
   styling:
     description: Bundle Tailwinda tylko do odczytu vs. ręczny custom.css, kolory przez zmienne motywu
   theming:
-    description: Cztery motywy w themeStyles (w tym ciemny dark), parytet 29 zmiennych CSS, colorScheme, preferencje i niezależny initTimeTheme
+    description: Dwa motywy w themeStyles (classic, dark), parytet 31 zmiennych CSS, colorScheme, domyślny classic i niezależny initTimeTheme
 
 process:
   model-selection:

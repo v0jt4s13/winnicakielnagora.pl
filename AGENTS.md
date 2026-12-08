@@ -239,7 +239,11 @@ odmiany-winogron.html     # „Odmiany winogron”: karty odmian, linki do wina/
 404.html                  # projektowa strona błędu; <base> podmienia wsgi.py wg przedrostka wdrożenia
 wsgi.py                   # Flask: statyki, API cennika/wydarzen/kontaktu, panel, kadr hero
 kontakt.py               # walidacja wyzwania i wysylka formularza przez SMTP (wyslij_wiadomosc)
-zamowienia.py             # zamowienia z odbiorem osobistym: walidacja, ceny z cennika, maile (SPEC-011)
+zamowienia.py             # zamowienia z odbiorem osobistym: walidacja, ceny z cennika, maile (SPEC-011); galaz online (SPEC-014)
+saferpay.py               # klient Saferpay JSON API 1.55 na urllib: Initialize, Assert, Capture (SPEC-014)
+platnosci.py              # potwierdz(nr, k): stan platnosci online, Capture, maile raz (SPEC-014)
+zamowienia_zapis.py       # pliki zamowien online w ZAMOWIENIA_SCIEZKA (poza repo), flock + zapis atomowy
+platnosc.html             # strona powrotu z Saferpay: wynik platnosci (initPlatnosc), noindex
 sprzedawca.py             # dane sprzedawcy z panelu: odczyt, walidacja, zapis, podstawienie w regulaminie (SPEC-012)
 regulamin.html            # SZKIC regulaminu (noindex, 404 publicznie do startu — SPEC-011 sekcja 8)
 polityka-prywatnosci.html # SZKIC polityki prywatnosci (jw.)
@@ -513,11 +517,19 @@ można by opisać osobno. Scenariusz jest więc jedynym miejscem, gdzie widać, 
   Lista, tabela celów i polecenie kontrolne: `.ai/standards/content/menu-i-stopka.md`.
 - **Koszyk = zamówienie e-mailem z odbiorem osobistym** (SPEC-011). Zapamiętany w
   `localStorage["winnica-koszyk"]` (same `id` + ilość). Cena w zamówieniu zawsze liczona przez
-  serwer z cennika — nie ufaj `data-price`. Zamówienie nie jest zapisywane na dysku.
+  serwer z cennika — nie ufaj `data-price`. Zamówienie płatne przy odbiorze nie jest zapisywane
+  na dysku.
+- **Płatność online (Saferpay, SPEC-014) zapisuje zamówienie** w `ZAMOWIENIA_SCIEZKA` (dane
+  osobowe — nigdy do repo ani przez HTTP) i wysyła maile dopiero po opłaceniu. Powiadomienie
+  Saferpay nie ma podpisu: wynik ustala wyłącznie `platnosci.potwierdz()` przez `Assert`.
+  Powrót klienta i powiadomienie przychodzą oba — nie ruszaj blokady w `zamowienia_zapis.blokada()`,
+  bo pilnuje jednej płatności i jednego kompletu maili (`tools/test-platnosci.py`, test równoległy).
+  Bez zmiennych `SAFERPAY_*` opcja online po prostu znika. Lokalnie nie da się przejść całej
+  ścieżki: Saferpay musi wywołać publiczny adres (`PLATNOSCI_ADRES_PUBLICZNY`).
 - **Koszyk widać tylko przy `KOSZYK_WLACZONY` i tylko na pozycjach z `sprzedaz_online`.** Podgląd
   lokalny przed startem: SPEC-011, sekcja 6 („Podgląd lokalny”).
 - **Zmiana formularza zamówienia lub panelu koszyka = szablon `htmlPaneluKoszyka()` w `main.js`**,
-  nie `sklep.html` — panel jest wstawiany z JS na wszystkich 14 stronach (SPEC-013). Nowa
+  nie `sklep.html` — panel jest wstawiany z JS na wszystkich 15 stronach (SPEC-013; 15. to `platnosc.html`, SPEC-014). Nowa
   strona z nagłówkiem potrzebuje `#cart-button` i 12 ikon (`.ai/standards/content/menu-i-stopka.md`).
 - **Formularz kontaktowy wysyła dane przez `/api/contact`** - SMTP i sekret wyzwania są
   wyłącznie w zmiennych środowiskowych; wiadomości nie są zapisywane lokalnie.
@@ -545,12 +557,12 @@ treści i numery natychmiast kłamią. Zawsze kotwica: `id`, nazwa klasy, nazwa 
 | What | Where |
 |------|-------|
 | Serwowanie plików | `wsgi.py` — catch-all `serve()` z białą listą `PLIKI_PUBLICZNE` / `KATALOGI_PUBLICZNE`; nieznany adres to **404**, nie strona główna |
-| Endpointy | `wsgi.py` — `/zdrowie`, `/data/wina.json`, `/data/wydarzenia.json` (tylko wpisy aktywne dziś), `/api/contact`, `/api/contact/challenge`, `/api/zamowienie`, `/api/zamowienie/opcje`, `/tools/panel/api/<akcja>` za hasłem |
+| Endpointy | `wsgi.py` — `/zdrowie`, `/data/wina.json`, `/data/wydarzenia.json` (tylko wpisy aktywne dziś), `/api/contact`, `/api/contact/challenge`, `/api/zamowienie`, `/api/zamowienie/opcje`, `/api/platnosc/potwierdz`, `/api/platnosc/powiadomienie` (SPEC-014), `/tools/panel/api/<akcja>` za hasłem |
 | Sekcje strony | `grep -n '<section id=' index.html` — dziś na `index.html`: `o-nas`, `wydarzenia`, `noclegi`, `kontakt` (`promocje` zakomentowana). Osobne strony: `sklep.html`, `noclegi.html`, `odmiany-winogron.html` — każda z własną kopią menu, stopki i bramki wieku (patrz `.ai/standards/content/menu-i-stopka.md`) |
 | Dane produktów (zamiast bazy) | `data/wina.json` — jedyne źródło asortymentu i cen; żadna strona nie zawiera kart na sztywno, renderuje je `renderSklep()` w `main.js` na `sklep.html`. Reguły: `.ai/standards/content/wina-json.md` |
 | Wydarzenia | `data/wydarzenia.json` + `wydarzenia.py` (walidacja, `aktywne()`); render `initWydarzenia()` w `main.js`, kontener `#lista-wydarzen` w sekcji `#wydarzenia` |
 | Panel redakcyjny | `tools/panel/` — lokalnie `serwer.py` na `127.0.0.1` bez hasła, na produkcji `wsgi.py` za Basic Auth (`PANEL_UZYTKOWNIK`, `PANEL_HASLO_HASH`) |
-| Testy | `tools/test-*.py` — routing, wydarzenia, ścieżka cennika, uwierzytelnianie panelu, serwowanie na prawdziwym Flasku, zamówienia (`test-zamowienie.py`); `node tools/test-produkty.js` — ceny i VAT |
+| Testy | `tools/test-*.py` — routing, wydarzenia, ścieżka cennika, uwierzytelnianie panelu, serwowanie na prawdziwym Flasku, zamówienia (`test-zamowienie.py`), płatności online z atrapą Saferpay (`test-platnosci.py`); `node tools/test-produkty.js` — ceny i VAT |
 | Noclegi | `index.html` `#noclegi`: karuzela `#pokoje-karuzela` (SPEC-010, `initPokojeKaruzela()`), potem `.pokoje-oferta` — karty pokoju, „Kuchnia i jadalnia", „Dla wszystkich gości", „W okolicy" i formularz Booking. Style: `.pokoje-*` / `.pokoj-*` w `custom.css`. Wartości w prezentacji pokoi są przykładowe — patrz `TODO.md` #37 |
 | Ikony | `<symbol id="icon-…">` w ukrytym `<svg>` na początku `<body>`, użycie `<use href="#icon-…">` — `grep -n '<symbol' index.html` |
 | Dane sprzedawcy | `sprzedawca.py` (plik `SPRZEDAWCA_SCIEZKA`); panel: sekcja „Dane sprzedawcy” (`#formularz-sprzedawca`, akcje `sprzedawca-wczytaj`/`-zapisz`); użycie: maile zamówień, znaczniki `data-sprzedawca` w `regulamin.html`/`polityka-prywatnosci.html` podstawiane w `wsgi._oddaj`. Stopka/Kontakt/JSON-LD — statyczne. Spec SPEC-012 |
@@ -559,4 +571,5 @@ treści i numery natychmiast kłamią. Zawsze kotwica: `id`, nazwa klasy, nazwa 
 | Filtry sklepu | `assets/js/main.js` — `function initFilters` (kategoria, zakres cen 0–100, „tylko promocje") |
 | Style własne | `assets/css/custom.css` — `grep -n '^\.' assets/css/custom.css`; bundle `assets/css/style.css` tylko do odczytu |
 | Grafiki | `attached_assets/generated_images/`; kadry czasowego hero i procedura ich podmiany: `attached_assets/photos/hero/README.md` |
+| Płatności online | `saferpay.py` (HTTP do Saferpay), `platnosci.py` (stany, Capture, maile), `zamowienia_zapis.py` (pliki), gałąź `online` w `zamowienia.zloz()`; front: radio `online` w `htmlPaneluKoszyka()`, `initPlatnosc()` na `platnosc.html`; konfiguracja `WDROZENIE.md`; spec SPEC-014 |
 | Znane braki i rozjazdy | `TODO.md` |

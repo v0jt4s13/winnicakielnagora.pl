@@ -868,6 +868,7 @@ function htmlPaneluKoszyka() {
       </div>
       <fieldset class="zamowienie-pole">
         <legend>Płatność*</legend>
+        <label class="zamowienie-wybor" id="zamowienie-platnosc-online" hidden><input type="radio" name="platnosc" value="online"><span>zapłać teraz online — BLIK, karta, Apple Pay, Google Pay</span></label>
         <label class="zamowienie-wybor" id="zamowienie-platnosc-przelew"><input type="radio" name="platnosc" value="przelew"><span>przelew przed odbiorem</span></label>
         <label class="zamowienie-wybor"><input type="radio" name="platnosc" value="gotowka"><span>gotówka przy odbiorze</span></label>
         <label class="zamowienie-wybor"><input type="radio" name="platnosc" value="blik"><span>BLIK przy odbiorze</span></label>
@@ -1105,19 +1106,32 @@ function initZamowienie() {
     el.focus();
   }
 
+  // Etykieta przycisku zależy od płatności: online prowadzi do Saferpay (SPEC-014).
+  function ustawEtykiete() {
+    wyslij.textContent = form.elements.platnosc?.value === "online"
+      ? "Przejdź do płatności" : "Wyślij zamówienie";
+  }
+
   async function wczytajOpcje() {
-    const przelew = qs("#zamowienie-platnosc-przelew");
-    let dostepny = false;
+    let opcje = {};
     try {
       const odp = await fetch(`${KORZEN}api/zamowienie/opcje`, { cache: "no-store" });
-      dostepny = odp.ok && (await odp.json()).przelew === true;
+      if (odp.ok) opcje = await odp.json();
     } catch (_) {
-      dostepny = false;
+      opcje = {};
     }
-    if (przelew) przelew.hidden = !dostepny;
-    // Bez numeru konta na serwerze znika przelew; zostaje płatność przy odbiorze (SPEC-011, P3).
+    const dostepne = { przelew: opcje.przelew === true, online: opcje.online === true };
+    // Bez numeru konta znika przelew (SPEC-011, P3), bez konfiguracji Saferpay — płatność
+    // online (SPEC-014); zawsze zostaje płatność przy odbiorze.
+    const przelew = qs("#zamowienie-platnosc-przelew");
+    const online = qs("#zamowienie-platnosc-online");
+    if (przelew) przelew.hidden = !dostepne.przelew;
+    if (online) online.hidden = !dostepne.online;
     const radio = form.elements.platnosc;
-    if (radio) radio.value = dostepny ? (radio.value || "przelew") : "gotowka";
+    if (radio && (!radio.value || dostepne[radio.value] === false)) {
+      radio.value = dostepne.online ? "online" : dostepne.przelew ? "przelew" : "gotowka";
+    }
+    ustawEtykiete();
   }
 
   qs("#checkout")?.addEventListener("click", () => {
@@ -1132,6 +1146,10 @@ function initZamowienie() {
   qs("#zamowienie-zamknij")?.addEventListener("click", closeCart);
   document.addEventListener("koszyk:zamkniety", () => {
     if (stan === "sukces") pokazStan("lista");
+  });
+
+  form.addEventListener("change", (event) => {
+    if (event.target.name === "platnosc") ustawEtykiete();
   });
 
   const fakturaChce = qs("#zamowienie-faktura-chce");
@@ -1169,6 +1187,7 @@ function initZamowienie() {
     };
 
     wyslij.disabled = true;
+    let przekierowanie = false;
     oznaczPole(null);
     ustawKomunikat(komunikat, "Wysyłanie zamówienia...");
     try {
@@ -1179,6 +1198,15 @@ function initZamowienie() {
       });
       let wynik = {};
       try { wynik = await odp.json(); } catch (_) { wynik = {}; }
+
+      // Płatność online: koszyk zostaje do potwierdzenia płatności na platnosc.html (SPEC-014).
+      if (odp.ok && wynik.ok && wynik.przekierowanie) {
+        if (!String(wynik.przekierowanie).startsWith("https://")) throw new Error("");
+        ustawKomunikat(komunikat, "Przekierowujemy do płatności…");
+        przekierowanie = true;
+        window.location.assign(wynik.przekierowanie);
+        return;
+      }
 
       if (odp.ok && wynik.ok) {
         qs("#zamowienie-numer").textContent = wynik.numer;
@@ -1225,9 +1253,100 @@ function initZamowienie() {
       ustawKomunikat(komunikat, zSerwera ||
         `Zamówienia są chwilowo niedostępne. Zadzwoń: ${TELEFON_WINNICY} albo spróbuj później.`, true);
     } finally {
-      wyslij.disabled = false;
+      // Po starcie przekierowania przycisk zostaje zablokowany — drugie kliknięcie
+      // założyłoby drugą płatność.
+      if (!przekierowanie) wyslij.disabled = false;
     }
   });
+}
+
+/**
+ * Strona powrotu z Saferpay (platnosc.html, SPEC-014). Wynik płatności ustala serwer
+ * (`POST api/platnosc/potwierdz` → Assert w Saferpay); tutaj tylko go pokazujemy.
+ * Przy „w toku” pytamy jeszcze maks. 3 razy co 5 s — bez pętli odpytywania Saferpay.
+ * Po opłaceniu czyścimy koszyk; przy niepowodzeniu koszyk zostaje do ponownej próby.
+ */
+const TEKSTY_PLATNOSCI = {
+  oplacone: ["Dziękujemy!", ""],
+  w_toku: ["Płatność jest przetwarzana",
+    "Wyślemy e-mail, gdy płatność się zaksięguje. Możesz zamknąć tę stronę."],
+  nieoplacone: ["Płatność nie doszła do skutku",
+    "Koszyk czeka — możesz spróbować ponownie albo wybrać płatność przy odbiorze."],
+  do_sprawdzenia: ["Sprawdzamy płatność ręcznie",
+    `Skontaktujemy się z Tobą w ciągu 48 godzin. W razie pytań zadzwoń: ${TELEFON_WINNICY}.`],
+  blad: ["Nie udało się sprawdzić płatności", "Odśwież stronę za chwilę."],
+  brak: ["Nie znaleziono płatności",
+    `Jeśli płatność była przed chwilą, sprawdź e-mail albo zadzwoń: ${TELEFON_WINNICY}.`],
+};
+const PONOWIENIA_PLATNOSCI = 3;
+const ODSTEP_PLATNOSCI_MS = 5000;
+
+function initPlatnosc() {
+  const wynikEl = qs("#platnosc-wynik");
+  if (!wynikEl) return;
+  const tytul = qs("#platnosc-tytul");
+  const opis = qs("#platnosc-opis");
+  const doSklepu = qs("#platnosc-sklep");
+  const doKoszyka = qs("#platnosc-koszyk");
+  const parametry = new URLSearchParams(window.location.search);
+  const nr = parametry.get("nr");
+  const k = parametry.get("k");
+
+  doKoszyka?.addEventListener("click", () => qs("#cart-button")?.click());
+
+  function pokaz(stan, wynik = {}) {
+    const [naglowek, tekst] = TEKSTY_PLATNOSCI[stan] || TEKSTY_PLATNOSCI.blad;
+    wynikEl.dataset.stan = stan;
+    if (tytul) tytul.textContent = naglowek;
+    if (opis) {
+      opis.textContent = stan === "oplacone"
+        ? `Zamówienie ${wynik.numer} jest opłacone (${Produkty.formatujCene(wynik.suma)}). ` +
+          "Potwierdzimy termin odbioru w ciągu 48 godzin."
+        : tekst;
+    }
+    if (doSklepu) doSklepu.hidden = stan === "nieoplacone";
+    if (doKoszyka) doKoszyka.hidden = stan !== "nieoplacone";
+    tytul?.focus();
+  }
+
+  async function sprawdz(proba) {
+    let odp;
+    let wynik = {};
+    try {
+      odp = await fetch(`${KORZEN}api/platnosc/potwierdz`, {
+        method: "POST",
+        cache: "no-store",
+        headers: { "Content-Type": "application/json", Accept: "application/json" },
+        body: JSON.stringify({ nr, k }),
+      });
+      try { wynik = await odp.json(); } catch (_) { wynik = {}; }
+    } catch (_) {
+      pokaz("blad");
+      return;
+    }
+    if (odp.status === 404) {
+      pokaz("brak");
+      return;
+    }
+    const stan = odp.ok ? wynik.status : "blad";
+    if (stan === "oplacone") {
+      cart.clear();
+      zapiszKoszyk();
+      renderCart();
+    }
+    if (stan === "w_toku" && proba < PONOWIENIA_PLATNOSCI) {
+      if (opis) opis.textContent = "Płatność jest przetwarzana — sprawdzamy ponownie…";
+      window.setTimeout(() => sprawdz(proba + 1), ODSTEP_PLATNOSCI_MS);
+      return;
+    }
+    pokaz(stan, wynik);
+  }
+
+  if (!nr || !k) {
+    pokaz("brak");
+    return;
+  }
+  sprawdz(0);
 }
 
 /** Wczytuje data/wina.json. Zwraca null, jeśli się nie udało — komunikat pokazuje initShop. */
@@ -2098,6 +2217,8 @@ document.addEventListener("DOMContentLoaded", async () => {
   }
   // Koszyk na każdej stronie (SPEC-013): po cenniku sklepu, przed blokiem ofert odmiany.
   await initKoszyk();
+  // Po koszyku: po opłaceniu online czyści zapamiętany koszyk (SPEC-014).
+  initPlatnosc();
   initWineOffer();
   await galeria;
   initGallerySwiperDots();

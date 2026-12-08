@@ -1,7 +1,9 @@
-"""Zamowienia z odbiorem osobistym (SPEC-011, etap 1).
+"""Zamowienia z odbiorem osobistym (SPEC-011, etap 1; platnosc online — SPEC-014).
 
-Zamowienie zyje wylacznie w dwoch mailach (do winnicy i do klienta) — nic nie jest
-zapisywane na dysku. Ceny, rabaty i VAT liczymy z zywego cennika (`cennik.wczytaj()`);
+Zamowienie platne przy odbiorze lub przelewem zyje wylacznie w dwoch mailach (do winnicy
+i do klienta) — nic nie jest zapisywane na dysku. Zamowienie z platnoscia `online` jest
+zapisywane (`zamowienia_zapis`, GUARDRAILS wyjatek #4), a maile wychodza dopiero po
+potwierdzeniu platnosci (`platnosci.potwierdz`). Ceny, rabaty i VAT liczymy z zywego cennika (`cennik.wczytaj()`);
 z zadania przegladarki bierzemy tylko `id` i `ilosc` pozycji.
 
 `wsgi.py` jedynie czyta JSON, wola `zloz()` i mapuje wyjatki na kody HTTP
@@ -20,7 +22,9 @@ from decimal import ROUND_HALF_UP, Decimal
 
 import cennik
 import kontakt
+import saferpay
 import sprzedawca
+import zamowienia_zapis
 
 try:
     from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
@@ -45,6 +49,7 @@ PLATNOSCI = {
     "gotowka": "gotówka przy odbiorze",
     "blik": "BLIK przy odbiorze",
     "karta": "karta płatnicza przy odbiorze",
+    "online": "zapłacone online (Saferpay)",
 }
 # Zdanie w mailu do klienta dla platnosci na miejscu (wszystko poza przelewem).
 PLATNOSCI_PRZY_ODBIORZE = {
@@ -93,6 +98,10 @@ class PrzelewNiedostepny(RuntimeError):
     """Wybrano przelew, a nie ustawiono ZAMOWIENIA_NUMER_KONTA (503)."""
 
 
+class PlatnoscOnlineNiedostepna(RuntimeError):
+    """Wybrano `online`, a Saferpay nie jest skonfigurowany albo odrzucil Initialize (503)."""
+
+
 # --- konfiguracja ------------------------------------------------------------
 
 def numer_konta() -> str:
@@ -104,8 +113,28 @@ def odbiorca_zamowien() -> str:
     return os.environ.get("ZAMOWIENIA_DO", "").strip() or kontakt.odbiorca()
 
 
+def adres_publiczny() -> str:
+    """Bezwzgledny adres witryny dla Saferpay (D5), bez ukosnika na koncu."""
+    return os.environ.get("PLATNOSCI_ADRES_PUBLICZNY", "").strip().rstrip("/")
+
+
+def online_dostepne() -> bool:
+    adres = adres_publiczny()
+    return (adres.startswith("https://") and saferpay.wlaczony()
+            and zamowienia_zapis.dostepny())
+
+
+def adresy_platnosci(nr: str, klucz: str) -> tuple[str, str]:
+    """(ReturnUrl, SuccessNotifyUrl). Saferpay nie przesyla zadnych danych na te adresy —
+    zamowienie rozpoznajemy po wlasnych parametrach `nr` i `k` (SPEC-014, 3.1)."""
+    zapytanie = f"nr={nr}&k={klucz}"
+    adres = adres_publiczny()
+    return (f"{adres}/platnosc.html?{zapytanie}",
+            f"{adres}/api/platnosc/powiadomienie?{zapytanie}")
+
+
 def opcje() -> dict:
-    return {"przelew": bool(numer_konta())}
+    return {"przelew": bool(numer_konta()), "online": online_dostepne()}
 
 
 # --- walidacja ---------------------------------------------------------------
@@ -369,19 +398,34 @@ def _linie_tekst(z: dict) -> str:
     return "\n".join(wiersze)
 
 
-def tresc_winnica(zam: dict, z: dict, nr: str, chwila: datetime) -> tuple[str, str]:
+def platnosc_online_tekst(oplata: dict) -> str:
+    """Opis platnosci online do maila winnicy: metoda, kwota, transakcja, 3-D Secure (D6)."""
+    tekst = (f"OPŁACONE ONLINE — {oplata.get('metoda') or 'Saferpay'}, "
+             f"transakcja Saferpay {oplata.get('transakcja') or '?'}")
+    if oplata.get("liability_shift") is False:
+        tekst += ("\nUwaga: płatność kartą bez przesunięcia odpowiedzialności (3-D Secure) — "
+                  "przyjęta zgodnie z decyzją Właściciela.")
+    return tekst
+
+
+def tresc_winnica(zam: dict, z: dict, nr: str, chwila: datetime,
+                  oplata: dict | None = None) -> tuple[str, str]:
     k = zam["klient"]
     faktura = zam["faktura"]
     faktura_tekst = (f"TAK — NIP {faktura['nip']}, {faktura['nazwa']}, {faktura['adres']}, "
                      f"{faktura['kod_pocztowy']} {faktura['miejscowosc']}"
                      if faktura else "NIE")
     temat = f"Nowe zamówienie {nr} — {kwota(z['suma'])} zł"
+    platnosc = PLATNOSCI[zam["platnosc"]]
+    if oplata is not None:
+        temat = f"Nowe zamówienie {nr} — OPŁACONE ONLINE — {kwota(z['suma'])} zł"
+        platnosc = platnosc_online_tekst(oplata)
     tresc = (
         f"Zamówienie {nr} ({chwila:%Y-%m-%d %H:%M}, Europe/Warsaw)\n\n"
         f"Klient: {k['imie']}\n"
         f"E-mail: {k['email']}\n"
         f"Telefon: {k['telefon']}\n"
-        f"Płatność: {PLATNOSCI[zam['platnosc']]}\n"
+        f"Płatność: {platnosc}\n"
         f"Preferowany termin odbioru: {zam['termin'] or '(nie podano)'}\n"
         f"Faktura: {faktura_tekst}\n"
         f"Uwagi: {zam['uwagi'] or '(brak)'}\n\n"
@@ -391,7 +435,8 @@ def tresc_winnica(zam: dict, z: dict, nr: str, chwila: datetime) -> tuple[str, s
     return temat, tresc
 
 
-def tresc_klient(zam: dict, z: dict, nr: str, adres_strony: str) -> tuple[str, str]:
+def tresc_klient(zam: dict, z: dict, nr: str, adres_strony: str,
+                 oplata: dict | None = None) -> tuple[str, str]:
     """Z danych klienta wstawiamy tylko imie (obciete) — formularz nie moze sluzyc do
     wysylania wlasnych tresci na cudze adresy (SPEC-011, sekcja 5.4)."""
     imie = zam["klient"]["imie"][:60]
@@ -403,6 +448,9 @@ def tresc_klient(zam: dict, z: dict, nr: str, adres_strony: str) -> tuple[str, s
             f"kwota: {kwota(z['suma'])} zł, tytuł: Zamówienie {nr}\n"
             "Towar wydamy po zaksięgowaniu wpłaty."
         )
+    elif oplata is not None:
+        platnosc = (f"Płatność online została przyjęta ({oplata.get('metoda') or 'Saferpay'}, "
+                    f"{kwota(z['suma'])} zł).")
     else:
         platnosc = PLATNOSCI_PRZY_ODBIORZE[zam["platnosc"]]
     temat = f"{d['nazwa']} — zamówienie {nr}"
@@ -422,13 +470,102 @@ def tresc_klient(zam: dict, z: dict, nr: str, adres_strony: str) -> tuple[str, s
 
 # --- calosc ------------------------------------------------------------------
 
+def wyslij_maile(zam: dict, z: dict, nr: str, chwila: datetime, adres_strony: str,
+                 oplata: dict | None = None) -> str | None:
+    """Mail do winnicy (blad → wyjatek) i do klienta (blad → zwracane ostrzezenie).
+
+    Wspolne dla zamowien platnych przy odbiorze (`zloz`) i oplaconych online
+    (`platnosci.potwierdz`, z `oplata`).
+    """
+    adres_winnicy = odbiorca_zamowien()
+    temat, tresc = tresc_winnica(zam, z, nr, chwila, oplata)
+    kontakt.wyslij_wiadomosc(adres_winnicy, temat, tresc, reply_to=zam["klient"]["email"])
+    temat, tresc = tresc_klient(zam, z, nr, adres_strony, oplata)
+    try:
+        kontakt.wyslij_wiadomosc(zam["klient"]["email"], temat, tresc, reply_to=adres_winnicy)
+    except (kontakt.BladWysylki, kontakt.BrakKonfiguracji):
+        return (f"Zamówienie {nr} dotarło do nas, ale nie udało się wysłać potwierdzenia na Twój "
+                "adres. Zapisz numer — odezwiemy się w ciągu 48 godzin.")
+    return None
+
+
+# --- zapis rozliczenia (platnosc online) -----------------------------------------
+
+def rozliczenie_do_zapisu(z: dict) -> dict:
+    """Decimal → tekst, zeby rozliczenie przetrwalo JSON bez utraty groszy."""
+    return {
+        "linie": [{**p, "cena": str(p["cena"]), "wartosc": str(p["wartosc"]),
+                   "stawka": str(p["stawka"])} for p in z["linie"]],
+        "suma": str(z["suma"]),
+        "vat": str(z["vat"]),
+        "kwota_gr": saferpay.kwota_w_groszach(z["suma"]),
+        "waluta": saferpay.WALUTA,
+    }
+
+
+def rozliczenie_z_zapisu(r: dict) -> dict:
+    return {
+        "linie": [{**p, "cena": _dec(p["cena"]), "wartosc": _dec(p["wartosc"]),
+                   "stawka": _dec(p["stawka"])} for p in r["linie"]],
+        "suma": _dec(r["suma"]),
+        "vat": _dec(r["vat"]),
+    }
+
+
+def _rozpocznij_platnosc(zam: dict, z: dict, chwila: datetime) -> dict:
+    """Zapis zamowienia + `PaymentPage/Initialize`. Maile wyjda po potwierdzeniu platnosci.
+
+    Blad dysku → PlatnoscOnlineNiedostepna (503), tak jak awaria Saferpay."""
+    try:
+        return _rozpocznij_platnosc_na_dysku(zam, z, chwila)
+    except OSError as blad:
+        raise PlatnoscOnlineNiedostepna(f"Zapis zamowienia: {type(blad).__name__}") from blad
+
+
+def _rozpocznij_platnosc_na_dysku(zam: dict, z: dict, chwila: datetime) -> dict:
+    zapis = zamowienia_zapis.utworz({
+        "utworzone": chwila.isoformat(timespec="seconds"),
+        "zamowienie": zam,
+        "rozliczenie": rozliczenie_do_zapisu(z),
+        "platnosc": {"status": "oczekuje", "token": None, "wygasa": None, "transakcja": None,
+                     "capture": None, "metoda": None, "liability_shift": None,
+                     "historia": []},
+        "maile_wyslane": False,
+    }, lambda: numer(chwila))
+    nr, klucz = zapis["numer"], zapis["klucz"]
+    powrot, powiadomienie = adresy_platnosci(nr, klucz)
+    d = sprzedawca.wczytaj()
+    with zamowienia_zapis.blokada(nr, klucz) as stan:
+        p = stan["platnosc"]
+        try:
+            wynik = saferpay.inicjuj(nr, stan["rozliczenie"]["kwota_gr"],
+                                     f"{d['nazwa']} — zamówienie {nr}", powrot, powiadomienie)
+        except (saferpay.BladSaferpay, saferpay.BrakKonfiguracji) as blad:
+            p["status"] = "nieoplacone"
+            p["historia"].append({"czas": teraz_lokalnie().isoformat(timespec="seconds"),
+                                  "zdarzenie": "blad_inicjacji",
+                                  "blad": getattr(blad, "nazwa", "BRAK_KONFIGURACJI")})
+            zamowienia_zapis.zapisz(stan)
+            raise PlatnoscOnlineNiedostepna(str(blad)) from blad
+        p["token"], p["wygasa"] = wynik["token"], wynik["wygasa"]
+        p["historia"].append({"czas": teraz_lokalnie().isoformat(timespec="seconds"),
+                              "zdarzenie": "inicjacja"})
+        zamowienia_zapis.zapisz(stan)
+    return {"ok": True, "numer": nr, "suma": float(z["suma"]), "vat": float(z["vat"]),
+            "platnosc": "online", "przekierowanie": wynik["przekierowanie"]}
+
+
 def zloz(dane, ip: str, adres_strony: str, limit: Limit = LIMIT) -> dict:
     """Przyjmuje zamowienie. Kolejnosc wg SPEC-011 5.2: wyzwanie → walidacja → limit →
     przeliczenie → mail do winnicy → mail do klienta.
 
+    Dla `platnosc: "online"` (SPEC-014) zamiast maili: zapis zamowienia → Initialize →
+    `przekierowanie` na strone platnosci Saferpay.
+
     Rzuca: kontakt.NiepoprawneWyzwanie, kontakt.SpamRequest, NiepoprawneZamowienie,
-    PrzekroczonyLimit, PrzelewNiedostepny, kontakt.BrakKonfiguracji, kontakt.BladWysylki
-    (tylko dla maila do winnicy). Blad maila do klienta → klucz `ostrzezenie` w wyniku.
+    PrzekroczonyLimit, PrzelewNiedostepny, PlatnoscOnlineNiedostepna,
+    kontakt.BrakKonfiguracji, kontakt.BladWysylki (tylko dla maila do winnicy).
+    Blad maila do klienta → klucz `ostrzezenie` w wyniku.
     """
     if not isinstance(dane, dict):
         raise NiepoprawneZamowienie("Nieczytelne zamówienie.")
@@ -436,23 +573,22 @@ def zloz(dane, ip: str, adres_strony: str, limit: Limit = LIMIT) -> dict:
     zam = waliduj(dane)
     if zam["platnosc"] == "przelew" and not numer_konta():
         raise PrzelewNiedostepny("Brak ZAMOWIENIA_NUMER_KONTA")
+    if zam["platnosc"] == "online" and not online_dostepne():
+        raise PlatnoscOnlineNiedostepna("Brak konfiguracji Saferpay lub katalogu zamowien")
     limit.sprawdz(ip)
     z = przelicz(zam["pozycje"], cennik.wczytaj())
 
     chwila = teraz_lokalnie()
-    nr = numer(chwila)
-    adres_winnicy = odbiorca_zamowien()
-    temat, tresc = tresc_winnica(zam, z, nr, chwila)
-    kontakt.wyslij_wiadomosc(adres_winnicy, temat, tresc, reply_to=zam["klient"]["email"])
-    limit.zarejestruj(ip)
+    if zam["platnosc"] == "online":
+        wynik = _rozpocznij_platnosc(zam, z, chwila)
+        limit.zarejestruj(ip)
+        return wynik
 
+    nr = numer(chwila)
     wynik = {"ok": True, "numer": nr, "suma": float(z["suma"]), "vat": float(z["vat"]),
              "platnosc": zam["platnosc"]}
-    temat, tresc = tresc_klient(zam, z, nr, adres_strony)
-    try:
-        kontakt.wyslij_wiadomosc(zam["klient"]["email"], temat, tresc, reply_to=adres_winnicy)
-    except (kontakt.BladWysylki, kontakt.BrakKonfiguracji):
-        wynik["ostrzezenie"] = (
-            f"Zamówienie {nr} dotarło do nas, ale nie udało się wysłać potwierdzenia na Twój "
-            "adres. Zapisz numer — odezwiemy się w ciągu 48 godzin.")
+    ostrzezenie = wyslij_maile(zam, z, nr, chwila, adres_strony)
+    limit.zarejestruj(ip)
+    if ostrzezenie:
+        wynik["ostrzezenie"] = ostrzezenie
     return wynik

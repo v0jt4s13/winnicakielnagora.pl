@@ -1048,6 +1048,26 @@ fieldset.zamowienie-pole .zamowienie-wybor {
   display: none;
 }
 
+/* Strona wyniku płatności online (platnosc.html, SPEC-014). Tylko istniejące zmienne motywu. */
+.platnosc-wynik {
+  padding: 2rem;
+  border: 1px solid hsl(var(--card-border));
+  border-radius: 0.75rem;
+  background: hsl(var(--card));
+  color: hsl(var(--card-foreground));
+}
+
+.platnosc-wynik[data-stan="nieoplacone"],
+.platnosc-wynik[data-stan="blad"] {
+  border-color: hsl(var(--destructive));
+}
+
+.platnosc-akcje {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
 .zamowienie-adres-miasto {
   display: grid;
   grid-template-columns: 7rem minmax(0, 1fr);

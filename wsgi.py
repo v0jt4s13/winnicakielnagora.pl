@@ -16,6 +16,7 @@ import sprzedawca
 import wydarzenia
 import zamowienia
 import o_nas_galeria
+import platnosci
 
 BASE = Path(__file__).parent
 STATIC_CANDIDATES = [BASE / "dist" / "public", BASE]  # wybierz dist/public po buildzie, inaczej katalog repo
@@ -57,7 +58,8 @@ app.wsgi_app = ObetnijPrzedrostek(app.wsgi_app)
 # Wpuszczamy tylko to, co ma trafic do przegladarki.
 PLIKI_PUBLICZNE = {"index.html", "404.html", "sitemap.xml", "robots.txt", "favicon.ico",
                    "favicon.svg", "plan-startu.html", "sklep.html", "noclegi.html",
-                   "odmiany-winogron.html", "regulamin.html", "polityka-prywatnosci.html"}
+                   "odmiany-winogron.html", "regulamin.html", "polityka-prywatnosci.html",
+                   "platnosc.html"}
 # `data` nie ma tu wpisu celowo: /data/wina.json obsluguje osobna trasa, ktora czyta
 # plik roboczy spoza katalogu wdrozenia.
 KATALOGI_PUBLICZNE = {"assets", "attached_assets", "wina", "filmy"}
@@ -67,7 +69,9 @@ PLIKI_PANELU = {"tools/panel/panel.html", "tools/panel/panel.css", "tools/panel/
 # ma byc osiagalna z linku, nie z wyszukiwarki (decyzja Wlasciciela 2026-09-08).
 # Regulamin i polityka: publiczne od 2026-12-03 jako SZKIC (ramka w tresci) — noindex do
 # przegladu prawnika (decyzja Wlasciciela; SPEC-011 sekcja 8). Po przegladzie usunac stad.
-PLIKI_NIEINDEKSOWANE = {"plan-startu.html", "regulamin.html", "polityka-prywatnosci.html"}
+# platnosc.html — strona wyniku platnosci online (SPEC-014), bez sensu w wyszukiwarce; zostaje.
+PLIKI_NIEINDEKSOWANE = {"plan-startu.html", "regulamin.html", "polityka-prywatnosci.html",
+                        "platnosc.html"}
 # Strony wewnetrzne tylko dla zalogowanych do panelu. Leza w korzeniu repo, ale nie ma ich
 # w PLIKI_PUBLICZNE, wiec pod wlasnym adresem daja 404 — osiagalne wylacznie jako
 # /tools/panel/<plik>, za tym samym Basic Auth co panel. Osobny zbior, a nie PLIKI_PANELU:
@@ -409,8 +413,45 @@ def zamowienie():
         return _json({"ok": False, "komunikat": (
             "Za dużo zamówień w krótkim czasie. Spróbuj za kilka minut albo zadzwoń: "
             f"{_telefon_winnicy()}.")}, 429)
+    except zamowienia.PlatnoscOnlineNiedostepna:
+        return _json({"ok": False, "komunikat": (
+            "Płatności online chwilowo nie działają. Wybierz płatność przy odbiorze "
+            "albo spróbuj za chwilę.")}, 503)
     except (kontakt.BrakKonfiguracji, kontakt.BladWysylki, zamowienia.PrzelewNiedostepny):
         return _json({"ok": False, "komunikat": _niedostepne_zamowienia()}, 503)
+
+
+# --- platnosci online (SPEC-014) ---------------------------------------------------
+# Cienkie trasy: stan platnosci, Saferpay i maile w platnosci.py (GUARDRAILS granica #3).
+# Assert w powiadomieniu z krotkim timeoutem — Saferpay czeka 10 s i sam ponawia.
+TIMEOUT_POWIADOMIENIA = 8
+
+
+@app.route("/api/platnosc/potwierdz", methods=["POST"])
+def platnosc_potwierdz():
+    if request.content_length and request.content_length > 1024:
+        return _json({"ok": False}, 413)
+    dane = request.get_json(silent=True)
+    if not isinstance(dane, dict):
+        return _json({"ok": False}, 400)
+    try:
+        return _json(platnosci.potwierdz(dane.get("nr"), dane.get("k")))
+    except platnosci.NieZnaleziono:
+        return _json({"ok": False}, 404)
+    except platnosci.PlatnoscNiepotwierdzona:
+        return _json({"status": "blad"}, 503)
+
+
+@app.route("/api/platnosc/powiadomienie")
+def platnosc_powiadomienie():
+    try:
+        platnosci.potwierdz(request.args.get("nr"), request.args.get("k"),
+                            timeout=TIMEOUT_POWIADOMIENIA)
+    except platnosci.NieZnaleziono:
+        return Response("", 404, {"Cache-Control": "no-store"})
+    except platnosci.PlatnoscNiepotwierdzona:
+        return Response("", 503, {"Cache-Control": "no-store"})
+    return Response("", 200, {"Cache-Control": "no-store"})
 
 
 @app.route("/tools/panel/api/<akcja>", methods=["GET", "POST"])

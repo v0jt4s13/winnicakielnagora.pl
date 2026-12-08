@@ -145,6 +145,14 @@ PRZYPADKI = [
     # regulamin.html i polityka-prywatnosci.html: publiczne od 2026-12-03, renderowane
     # z danymi sprzedawcy — sprawdza sprawdz_zamowienie() (nie ida przez send_from_directory)
     ("zamowienia.py",                 "404.html",                    404),
+    # platnosci online (SPEC-014): strona wyniku publiczna (noindex — sprawdz_platnosci),
+    # moduly i pliki zamowien z danymi osobowymi nigdy przez HTTP
+    ("platnosc.html",                 "platnosc.html",               200),
+    ("saferpay.py",                   "404.html",                    404),
+    ("platnosci.py",                  "404.html",                    404),
+    ("zamowienia_zapis.py",           "404.html",                    404),
+    ("data/zamowienia/WKG-261208-ABCD.json", "404.html",             404),
+    ("data/zamowienia",               "404.html",                    404),
 ]
 
 
@@ -476,9 +484,9 @@ def sprawdz_koszyk_na_stronach() -> int:
     ikony = ("bag", "close", "minus", "plus", "cart", "wine", "sprout", "square",
              "users", "map-pin", "clock", "mail")
     strony = ["index.html", "sklep.html", "noclegi.html", "odmiany-winogron.html",
-              "regulamin.html", "polityka-prywatnosci.html"]
+              "regulamin.html", "polityka-prywatnosci.html", "platnosc.html"]
     strony += sorted(p.relative_to(PROJEKT).as_posix() for p in (PROJEKT / "wina").glob("*.html"))
-    sprawdz("14 stron z koszykiem", len(strony) == 14)
+    sprawdz("15 stron z koszykiem (SPEC-014: + platnosc.html)", len(strony) == 15)
     for strona in strony:
         tresc = (PROJEKT / strona).read_text(encoding="utf-8")
         brak = [i for i in ikony if f'<symbol id="icon-{i}"' not in tresc]
@@ -495,6 +503,27 @@ def sprawdz_koszyk_na_stronach() -> int:
             'id="cart-panel"' in js and "function initKoszyk" in js and "function htmlPaneluKoszyka" in js)
     for strona in ("404.html", "plan-startu.html"):
         sprawdz(f"{strona}: bez koszyka", 'id="cart-button"' not in (PROJEKT / strona).read_text(encoding="utf-8"))
+    return bledy
+
+
+def sprawdz_platnosci() -> int:
+    """SPEC-014: strona wyniku noindex, trasy platnosci cienkie (GUARDRAILS granica #3)."""
+    bledy = 0
+
+    def sprawdz(opis, warunek):
+        nonlocal bledy
+        print(f"{'OK  ' if warunek else 'BLAD'}  {opis}")
+        if not warunek:
+            bledy += 1
+
+    sprawdz("platnosc.html: noindex", "platnosc.html" in wsgi.PLIKI_NIEINDEKSOWANE)
+    tresc = (PROJEKT / "platnosc.html").read_text(encoding="utf-8")
+    sprawdz("platnosc.html: meta noindex i #platnosc-wynik",
+            'name="robots" content="noindex' in tresc and 'id="platnosc-wynik"' in tresc)
+    zrodlo = (PROJEKT / "wsgi.py").read_text(encoding="utf-8")
+    sprawdz("wsgi.py: bez wywolan Saferpay i zapisu zamowien (tylko platnosci.potwierdz)",
+            "saferpay." not in zrodlo and "zamowienia_zapis" not in zrodlo
+            and zrodlo.count("platnosci.potwierdz(") == 2)
     return bledy
 
 
@@ -532,6 +561,7 @@ def main() -> int:
     bledy += sprawdz_uploads_dowiazanie()
     bledy += sprawdz_zamowienie()
     bledy += sprawdz_koszyk_na_stronach()
+    bledy += sprawdz_platnosci()
 
     print("\nWSZYSTKIE TESTY PRZESZLY" if bledy == 0 else f"\n{bledy} TESTOW NIE PRZESZLO")
     return 0 if bledy == 0 else 1
