@@ -529,6 +529,10 @@ def test_http() -> None:
             r.status_code == 503 and r.get_json() == {"status": "blad"})
 
     # Dostep testowy (?koszyk=test): bez ciasteczka zamowienie odrzucone, zanim cokolwiek powstanie.
+    # Bramka sprawdzana przy wlaczonym dostepie testowym, niezaleznie od stanu w repo.
+    tylko_test = zamowienia.ZAMOWIENIA_TYLKO_TEST
+    zamowienia.ZAMOWIENIA_TYLKO_TEST = True
+    klient.delete_cookie(zamowienia.CIASTECZKO_TESTU)
     atrapa.ustaw("PaymentPage/Initialize", INIT_OK)
     atrapa.zadania.clear()
     przed = set(zamowienia_zapis.katalog().glob("*.json"))
@@ -548,7 +552,7 @@ def test_http() -> None:
     r = klient.post("/api/zamowienie", json=zamowienie())
     sprawdz("HTTP po starcie (ZAMOWIENIA_TYLKO_TEST = False) bez ciasteczka -> 200",
             r.status_code == 200)
-    zamowienia.ZAMOWIENIA_TYLKO_TEST = True
+    zamowienia.ZAMOWIENIA_TYLKO_TEST = tylko_test
     klient.set_cookie(zamowienia.CIASTECZKO_TESTU, "test")
 
     wylacz_saferpay()

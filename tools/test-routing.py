@@ -403,10 +403,19 @@ def sprawdz_zamowienie() -> int:
     try:
         wsgi.zamowienia.zloz = atrapa_ok
         # Dostep testowy ?koszyk=test: bez ciasteczka 403, zanim zloz() zostanie wywolane.
+        # Sprawdzane przy wlaczonej bramce niezaleznie od stanu przelacznika w repo.
+        tylko_test = wsgi.zamowienia.ZAMOWIENIA_TYLKO_TEST
+        wsgi.zamowienia.ZAMOWIENIA_TYLKO_TEST = True
         zadanie.cookies = {}
         odp = wsgi.zamowienie()
         sprawdz("bez ciasteczka testu: 403 i zloz() nie wolane",
                 odp.kod == 403 and not przekazane)
+        wsgi.zamowienia.ZAMOWIENIA_TYLKO_TEST = False
+        odp = wsgi.zamowienie()
+        sprawdz("po starcie bez ciasteczka: 200",
+                odp.kod == 200 and przekazane)
+        przekazane.clear()
+        wsgi.zamowienia.ZAMOWIENIA_TYLKO_TEST = tylko_test
         zadanie.cookies = {wsgi.zamowienia.CIASTECZKO_TESTU: "test"}
         odp = wsgi.zamowienie()
         sprawdz("sukces: 200", odp.kod == 200)

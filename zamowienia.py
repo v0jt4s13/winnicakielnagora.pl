@@ -109,7 +109,7 @@ class PlatnoscOnlineNiedostepna(RuntimeError):
 # KOSZYK_TYLKO_TEST). Proste ukrycie przed startem, nie uwierzytelnienie. Start sprzedazy:
 # False tutaj i KOSZYK_TYLKO_TEST = false w main.js (zawsze razem). Potwierdzanie platnosci
 # (/api/platnosc/*) celowo NIE jest tym objete — powiadomienie Saferpay nie ma ciasteczek.
-ZAMOWIENIA_TYLKO_TEST = True
+ZAMOWIENIA_TYLKO_TEST = False
 CIASTECZKO_TESTU = "winnica-koszyk-test"
 
 
