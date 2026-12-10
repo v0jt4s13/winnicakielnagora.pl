@@ -477,7 +477,7 @@ def sprawdz_zamowienie() -> int:
             sprawdz(f"{strona}: noindex do przegladu prawnika",
                     odp.headers.get("X-Robots-Tag", "").startswith("noindex"))
         sprawdz("regulamin: pusta forma prawna zostawia placeholder",
-                'data-sprzedawca="forma_prawna">[UZUPEŁNIA PRAWNIK]<' in wsgi.serve("regulamin.html").tresc)
+                'data-sprzedawca="forma_prawna">[DO UZUPELNIENIA]<' in wsgi.serve("regulamin.html").tresc)
     finally:
         wsgi.sprzedawca.wczytaj = oryginalny_sprzedawca
 

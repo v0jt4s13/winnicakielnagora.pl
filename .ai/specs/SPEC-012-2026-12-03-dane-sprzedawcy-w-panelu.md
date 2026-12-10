@@ -70,7 +70,7 @@ komunikat „Zapisano.”, znika „niezapisane zmiany”.
 **Krok 3 — efekt** (bez restartu — `sprzedawca.wczytaj()` czyta plik przy każdym wywołaniu):
 - `GET /api/zamowienie/opcje` → `{"przelew": true}`,
 - mail do klienta przy przelewie zawiera nowy numer konta i nazwę jako odbiorcę,
-- `regulamin.html` pokazuje formę prawną zamiast „[UZUPEŁNIA PRAWNIK]”.
+- `regulamin.html` pokazuje formę prawną zamiast „[DO UZUPELNIENIA]”.
 
 ### US2 — Klientka czyta regulamin i dostaje mail z nowymi danymi
 
@@ -101,7 +101,7 @@ z wpisanymi wartościami do czasu kliknięcia „Odrzuć zmiany”.
 | Nieznany klucz w `dane` z panelu | 400, błąd `{pole: "<klucz>", komunikat: "Nieznane pole"}` (pokazany w komunikacie ogólnym) |
 | Nieznany klucz w pliku na dysku | `wczytaj()` go ignoruje (zwraca tylko klucze z `DOMYSLNE`) |
 | Puste pole wymagane w pliku (ręczna edycja) | `wczytaj()` podstawia wartość z `DOMYSLNE` dla tego pola |
-| Puste pole opcjonalne (`forma_prawna`) | W dokumentach zostaje treść domyślna z HTML („[UZUPEŁNIA PRAWNIK]”) — zamierzone: brak formy prawnej to stan do uzupełnienia |
+| Puste pole opcjonalne (`forma_prawna`) | W dokumentach zostaje treść domyślna z HTML („[DO UZUPELNIENIA]”) — zamierzone: brak formy prawnej to stan do uzupełnienia |
 | Numer konta pusty w pliku, `ZAMOWIENIA_NUMER_KONTA` ustawione | Używany numer z env (bez walidacji i bez formatowania — jak dziś) |
 | Numer konta w pliku i w env | Wygrywa plik (panel) |
 | Wartość z `<`, `&`, `"` | Escapowana przy wstawianiu do HTML (`html.escape(..., quote=True)`) |
@@ -308,7 +308,7 @@ Znaczniki (treść = wartość domyślna widoczna bez serwera):
 
 ```html
 <span data-sprzedawca="nazwa">Winnica Kielna Góra</span>
-<span data-sprzedawca="forma_prawna">[UZUPEŁNIA PRAWNIK]</span>
+<span data-sprzedawca="forma_prawna">[DO UZUPELNIENIA]</span>
 <span data-sprzedawca="adres">Kielnarowa 303, 36-020 Tyczyn</span>
 <span data-sprzedawca="nip">6790174587</span>
 <span data-sprzedawca="telefon">+48 788 058 533</span>
@@ -387,7 +387,7 @@ importem, jak `tools/test-panel-auth.py`):
 9. `wstaw_do_html`: `<span data-sprzedawca="telefon">stary</span>` + telefon `"+48 1"` →
    `<span data-sprzedawca="telefon">+48 1</span>`; `<a data-sprzedawca="email" href="mailto:a@b.c">a@b.c</a>`
    + email `"x@y.pl"` → `href="mailto:x@y.pl"` i treść `x@y.pl`; nazwa `'A<b>&"'` →
-   `A&lt;b&gt;&amp;&quot;`; `forma_prawna=""` → `[UZUPEŁNIA PRAWNIK]` zostaje;
+   `A&lt;b&gt;&amp;&quot;`; `forma_prawna=""` → `[DO UZUPELNIENIA]` zostaje;
    `data-sprzedawca="nieznane"` → bez zmian.
 
 `tools/test-zamowienie.py`: `SPRZEDAWCA_SCIEZKA` na plik tymczasowy z `numer_konta`
