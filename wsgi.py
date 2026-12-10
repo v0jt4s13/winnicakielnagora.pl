@@ -3,6 +3,7 @@ import hashlib
 import hmac
 import json
 import os
+import sys
 from datetime import datetime
 from hashlib import pbkdf2_hmac
 from pathlib import Path
@@ -422,7 +423,9 @@ def zamowienie():
         return _json({"ok": False, "komunikat": (
             "Za dużo zamówień w krótkim czasie. Spróbuj za kilka minut albo zadzwoń: "
             f"{_telefon_winnicy()}.")}, 429)
-    except zamowienia.PlatnoscOnlineNiedostepna:
+    except zamowienia.PlatnoscOnlineNiedostepna as blad:
+        # Kod bledu Saferpay albo typ bledu dysku — bez danych klienta. Widoczne w journalctl.
+        print(f"zamowienie: platnosc online niedostepna: {blad}", file=sys.stderr)
         return _json({"ok": False, "komunikat": (
             "Płatności online chwilowo nie działają. Wybierz płatność przy odbiorze "
             "albo spróbuj za chwilę.")}, 503)
