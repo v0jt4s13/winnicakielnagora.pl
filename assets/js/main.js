@@ -104,7 +104,7 @@ const SKLEP_WLACZONY = true;
 // serwer sprawdza to samo ciasteczko w POST api/zamowienie (`zamowienia.dostep_dozwolony`).
 // Start sprzedaży dla wszystkich = KOSZYK_TYLKO_TEST = false tutaj
 // i ZAMOWIENIA_TYLKO_TEST = False w zamowienia.py (zawsze razem).
-const KOSZYK_TYLKO_TEST = true;
+const KOSZYK_TYLKO_TEST = false;
 const CIASTECZKO_TESTU = "winnica-koszyk-test";
 
 function dostepTestowyKoszyka() {

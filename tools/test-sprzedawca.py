@@ -215,7 +215,7 @@ def test_uzycie() -> None:
     sprawdz("9. escapowanie",
             s.wstaw_do_html('<span data-sprzedawca="nazwa">N</span>', {**d, "nazwa": 'A<b>&"'})
             == '<span data-sprzedawca="nazwa">A&lt;b&gt;&amp;&quot;</span>')
-    domyslna = '<span data-sprzedawca="forma_prawna">[UZUPEŁNIA PRAWNIK]</span>'
+    domyslna = '<span data-sprzedawca="forma_prawna">[DO UZUPELNIENIA]</span>'
     sprawdz("9. pusta forma prawna -> tresc domyslna", s.wstaw_do_html(domyslna, d) == domyslna)
     nieznane = '<span data-sprzedawca="nieznane">x</span>'
     sprawdz("9. nieznane pole bez zmian", s.wstaw_do_html(nieznane, d) == nieznane)

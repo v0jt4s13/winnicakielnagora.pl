@@ -535,16 +535,16 @@ menu, stopka, motywy) skopiowany z `noclegi.html`, bez `aria-current` w menu (po
 `<meta name="robots" content="noindex">` do czasu startu. Na górze treści widoczna ramka
 „SZKIC — do przeglądu prawnika”, usuwana przy starcie.
 
-Regulamin — sekcje: 1. Sprzedawca (dane z `SPRZEDAWCA`; „forma prawna: [UZUPEŁNIA PRAWNIK]”),
+Regulamin — sekcje: 1. Sprzedawca (dane z `SPRZEDAWCA`; „forma prawna: [DO UZUPELNIENIA]”),
 2. Zakres (sok i wina; sprzedaż alkoholu wyłącznie osobom pełnoletnim), 3. Składanie zamówienia
 (formularz, numer, potwierdzenie do 48 h — dopiero ono zawiera umowę), 4. Ceny (brutto z VAT),
 5. Płatność (gotówka przy odbiorze / przelew przed odbiorem), 6. Odbiór osobisty (miejsce, termin
 uzgadniany, weryfikacja pełnoletności przy wydaniu), 7. Faktury, 8. Odstąpienie od umowy
-i reklamacje („[UZUPEŁNIA PRAWNIK]”), 9. Dane osobowe (odesłanie do polityki), 10. Postanowienia końcowe.
+i reklamacje („[DO UZUPELNIENIA]”), 9. Dane osobowe (odesłanie do polityki), 10. Postanowienia końcowe.
 
 Polityka prywatności — sekcje: administrator (`SPRZEDAWCA`), zakres danych (z formularzy kontaktu
 i zamówienia), cel i podstawa (realizacja zamówienia / odpowiedź na wiadomość), odbiorcy (dostawca
-poczty), okres przechowywania („[UZUPEŁNIA PRAWNIK]”), prawa osoby, `localStorage` (motyw, bramka
+poczty), okres przechowywania („[DO UZUPELNIENIA]”), prawa osoby, `localStorage` (motyw, bramka
 wieku, koszyk — bez danych osobowych), kontakt.
 
 **Linki w stopkach**: `<button>Polityka Prywatności</button>` / `<button>Regulamin</button>` →
@@ -580,7 +580,7 @@ Repo ma `KOSZYK_WLACZONY = false` i cennik bez `sprzedaz_online`, więc do podgl
    z AGENTS.md: przed użyciem automatyzacji przeglądarki zapytać użytkownika.
 2. Brakujący `<symbol id="icon-sprout">` dodany (dotyczy też kontaktu).
 3. Regulamin i polityka po przeglądzie prawnika: ramka „SZKIC” i `noindex` (meta + `PLIKI_NIEINDEKSOWANE`)
-   usunięte, pola „[UZUPEŁNIA PRAWNIK]” wypełnione, strony w `sitemap.xml`. **Zrobione wcześniej
+   usunięte, pola „[DO UZUPELNIENIA]” wypełnione, strony w `sitemap.xml`. **Zrobione wcześniej
    (2026-12-03, decyzja Właściciela):** strony w `PLIKI_PUBLICZNE` jako SZKIC, linki w stopkach 14 stron.
 4. `ZAMOWIENIA_NUMER_KONTA` ustawione; zamówienie testowe na własny adres (oba maile dotarły).
 5. W panelu (produkcja): dane soku poprawne (nazwa, pojemność, opis), `stawka_vat` soku ustawiona,

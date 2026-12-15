@@ -25,7 +25,7 @@ i `node tools/test-produkty.js`:
 
 Otwarte przed startem sprzedaży (zob. plan-startu.html):
 - przegląd prawnika regulaminu i polityki: szkice są u prawnika, termin **5.12.2026** (pola
-  „[UZUPEŁNIA PRAWNIK]”, potem usunąć SZKIC i noindex); forma prawna nadal nieznana;
+  „[DO UZUPELNIENIA]”, potem usunąć SZKIC i noindex); forma prawna nadal nieznana;
 - Właściciel ustawia w panelu stawkę VAT i dane soku (runda 3, pkt 3 z formularza);
 - Właściciel wpisuje numer konta w panelu (do tego czasu tylko gotówka);
 - zamówienie testowe robi Właściciel sam (czy oba maile dochodzą);

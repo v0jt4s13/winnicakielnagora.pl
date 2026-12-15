@@ -55,7 +55,7 @@ a winnica dostawała zamówienie już opłacone.
 
 | # | Pytanie | Rekomendacja | Dlaczego to blokuje |
 |---|---|---|---|
-| D9 | Regulamin i polityka: dopisanie płatności online, operatora (SIX/Worldline) jako odbiorcy danych, zwrotów, okresu przechowywania (D7) | **Szkic zapisów gotowy** (2026-12-08): regulamin pkt 3, 5, 6, 8; polityka pkt 2–5. Czeka na przegląd prawnika — miejsca `[UZUPEŁNIA PRAWNIK]` (operator, moment zawarcia umowy, termin zwrotu, podstawy RODO) | Nie blokuje kodu; blokuje start (sekcja 11, etap 7) |
+| D9 | Regulamin i polityka: dopisanie płatności online, operatora (SIX/Worldline) jako odbiorcy danych, zwrotów, okresu przechowywania (D7) | **Szkic zapisów gotowy** (2026-12-08): regulamin pkt 3, 5, 6, 8; polityka pkt 2–5. Czeka na przegląd prawnika — miejsca `[DO UZUPELNIENIA]` (operator, moment zawarcia umowy, termin zwrotu, podstawy RODO) | Nie blokuje kodu; blokuje start (sekcja 11, etap 7) |
 
 ## 2. User Stories
 
@@ -510,7 +510,7 @@ Zadania atomowe (jeden plik albo jedna zmiana logiczna). „← #N” = zależy 
   (po ostatniej zmianie bramki). Pozostałe zestawy zielone przed tą zmianą, nie uruchamiane po niej.
 - NIE zweryfikowane: sandbox Saferpay (T16), przegląd w przeglądarce (T17), ukrywanie koszyka
   w prawdziwej przeglądarce, wdrożenie na serwer (brak zmiennych `SAFERPAY_*` na produkcji).
-- Otwarte: przegląd prawnika (D9, miejsca `[UZUPEŁNIA PRAWNIK]`), domena w korzeniu aplikacji, T18.
+- Otwarte: przegląd prawnika (D9, miejsca `[DO UZUPELNIENIA]`), domena w korzeniu aplikacji, T18.
 
 ### 2026-12-08 (6) — dostęp testowy `?koszyk=test`
 - Koszyk (ikona, panel, „Dodaj”) i `POST /api/zamowienie` tylko w przeglądarce z ciasteczkiem
