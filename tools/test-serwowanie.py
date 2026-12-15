@@ -87,6 +87,15 @@ def main() -> int:
     sprawdz("404 pod prefiksem ma base z prefiksem",
             '<base href="/winnicakielnagora.pl/">' in r.data.decode("utf-8"))
 
+    # --- weryfikacja mojecert.pl ---------------------------------------------
+    r = k.get("/.well-known/mojecertpl/verification")
+    sprawdz("mojecert: 200", r.status_code == 200)
+    sprawdz("mojecert: text/plain", "text/plain" in (r.headers.get("Content-Type") or ""))
+    sprawdz("mojecert: tresc zgodna z plikiem",
+            r.data == (PROJEKT / ".well-known" / "mojecertpl" / "verification").read_bytes())
+    sprawdz("reszta .well-known zamknieta",
+            k.get("/.well-known/mojecertpl/").status_code == 404)
+
     # --- co nadal ma byc zamkniete -------------------------------------------
     for adres in ("/wsgi.py", "/cennik.py", "/.git/config", "/TODO.md", "/tools/panel/serwer.py"):
         sprawdz(f"{adres} niedostepny", k.get(adres).status_code == 404)

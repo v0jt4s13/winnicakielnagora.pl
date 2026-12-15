@@ -861,6 +861,15 @@ def _oddaj(wzgledna: str):
     return odpowiedz
 
 
+# Weryfikacja domeny przez mojecert.pl. _publiczna() odrzuca kazda sciezke z kropka na
+# poczatku czlonu, wiec .well-known nie przejdzie przez serve(). Wystawiamy jeden plik
+# z katalogu repo (BASE, nie STATIC_ROOT - build do dist/public go nie kopiuje).
+@app.route("/.well-known/mojecertpl/verification")
+def weryfikacja_mojecert():
+    return send_from_directory(BASE / ".well-known" / "mojecertpl", "verification",
+                               mimetype="text/plain")
+
+
 @app.route("/", defaults={"path": ""})
 @app.route("/<path:path>")
 def serve(path: str):
