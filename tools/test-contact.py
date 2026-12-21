@@ -112,6 +112,30 @@ class KontaktTest(unittest.TestCase):
         self.assertEqual(wiadomosc["Reply-To"], "visitor@example.invalid")
         self.assertIn("Tekst testowy", wiadomosc.get_content())
 
+    @patch.object(kontakt.smtplib, "SMTP", FalszywySMTP)
+    def test_helo_z_konfiguracji_i_bez_logowania(self):
+        """smtp-relay.gmail.com: bez loginu, nadawca z CONTACT_FROM, wlasna nazwa w EHLO."""
+        uzyte = {}
+
+        class Zapamietujacy(FalszywySMTP):
+            def __init__(self, *args, **kwargs):
+                super().__init__(*args, **kwargs)
+                uzyte["kwargs"] = kwargs
+
+            def login(self, *_):
+                raise AssertionError("relay bez logowania nie moze wolac login()")
+
+        with patch.dict(os.environ, {"CONTACT_SMTP_HELO": "ops02.example.invalid"}), \
+                patch.object(kontakt.smtplib, "SMTP", Zapamietujacy):
+            kontakt.wyslij_wiadomosc("owner@example.invalid", "Temat", "Tresc")
+        self.assertEqual(uzyte["kwargs"]["local_hostname"], "ops02.example.invalid")
+        self.assertEqual(Zapamietujacy.ostatnia_wiadomosc["From"], "site@example.invalid")
+
+        with patch.dict(os.environ, {"CONTACT_SMTP_HELO": ""}), \
+                patch.object(kontakt.smtplib, "SMTP", Zapamietujacy):
+            kontakt.wyslij_wiadomosc("owner@example.invalid", "Temat", "Tresc")
+        self.assertIsNone(uzyte["kwargs"]["local_hostname"])
+
     def _ustaw_tymczasowa_sciezke_smtp(self, **dodatkowe_env) -> Path:
         """kontakt.SMTP_DANE jest liczone raz przy imporcie (jak CENNIK w cennik.py) —
         po zmianie CONTACT_SMTP_SCIEZKA trzeba przeladowac modul, inaczej test i tak

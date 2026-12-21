@@ -236,6 +236,9 @@ def _smtp_config() -> dict:
         "user": user,
         "password": password,
         "ssl": os.environ.get("CONTACT_SMTP_SSL", "0").strip().lower() in {"1", "true", "yes"},
+        # Nazwa w HELO/EHLO. Pusta = socket.getfqdn(), co na serwerze bywa "localhost"
+        # i smtp-relay.gmail.com moze wtedy odrzucic wiadomosc.
+        "helo": os.environ.get("CONTACT_SMTP_HELO", "").strip() or None,
     }
 
 
@@ -258,13 +261,14 @@ def wyslij_wiadomosc(do: str, temat: str, tresc: str, reply_to: str | None = Non
         if config["ssl"]:
             with smtplib.SMTP_SSL(
                 config["host"], config["port"], timeout=10,
-                context=ssl.create_default_context(),
+                local_hostname=config["helo"], context=ssl.create_default_context(),
             ) as smtp:
                 if config["user"]:
                     smtp.login(config["user"], config["password"])
                 smtp.send_message(wiadomosc)
         else:
-            with smtplib.SMTP(config["host"], config["port"], timeout=10) as smtp:
+            with smtplib.SMTP(config["host"], config["port"], timeout=10,
+                              local_hostname=config["helo"]) as smtp:
                 smtp.ehlo()
                 smtp.starttls(context=ssl.create_default_context())
                 smtp.ehlo()
