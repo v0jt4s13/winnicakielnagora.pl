@@ -29,8 +29,8 @@ Global CLAUDE.md + pamięć realnie załatwiają „pamiętaj za każdym razem" 
 From `wino@winnicakielnagora.pl`, EHLO `ops02.londynek.net`, odbiorca `kielnarowa303@gmail.com`.
 Przyczyną `SMTPServerDisconnected` był stary login z panelu (`data/smtp-dane.json`), który
 wygrywał z `.env` — plik odsunięty na serwerze, sekcja SMTP z panelu usunięta. Formularz
-kontaktowy zwraca sukces; **czeka na potwierdzenie, że mail doszedł.** Zostają punkty niżej
-od „dosłać maile…”.
+kontaktowy: **mail doszedł** na `kielnarowa303@gmail.com` (potwierdzone 2026-12-21, po
+`update`). Zostają punkty niżej od „dosłać maile…”.
 
 Wykryte przy testach płatności online (SPEC-014, T16). `systemctl show winnicakielnagora -p Environment`
 pokazuje z rodziny `CONTACT_*` **tylko** `CONTACT_CAPTCHA_SECRET`. Brakuje wymaganych
