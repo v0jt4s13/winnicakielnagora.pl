@@ -201,7 +201,7 @@ def test_konfiguracja() -> None:
 
     wlacz_saferpay()
     sprawdz("z env: wlaczony, opcje online true",
-            saferpay.wlaczony() and zamowienia.opcje() == {"przelew": False, "online": True})
+            saferpay.wlaczony() and zamowienia.opcje() == {"online": True})
     sprawdz("domyslnie srodowisko testowe",
             saferpay.konfiguracja()["adres"] == "https://test.saferpay.com/api")
     os.environ["SAFERPAY_SRODOWISKO"] = "produkcja"
@@ -504,7 +504,7 @@ def test_http() -> None:
             r.get_json()["platnosci_online"] is True and "platnosci_powod" not in r.get_json()
             and b"tajne-haslo" not in r.data and b"API_123456" not in r.data)
     r = klient.get("/api/zamowienie/opcje")
-    sprawdz("HTTP opcje: online true", r.get_json() == {"przelew": False, "online": True})
+    sprawdz("HTTP opcje: online true", r.get_json() == {"online": True})
     r = klient.post("/api/platnosc/potwierdz", json={"nr": nr, "k": "zly"})
     sprawdz("HTTP potwierdz zly klucz -> 404", r.status_code == 404)
     r = klient.post("/api/platnosc/potwierdz", json={"nr": nr, "k": "x" * 2000})

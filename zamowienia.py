@@ -1,6 +1,6 @@
 """Zamowienia z odbiorem osobistym (SPEC-011, etap 1; platnosc online — SPEC-014).
 
-Zamowienie platne przy odbiorze lub przelewem zyje wylacznie w dwoch mailach (do winnicy
+Zamowienie platne przy odbiorze zyje wylacznie w dwoch mailach (do winnicy
 i do klienta) — nic nie jest zapisywane na dysku. Zamowienie z platnoscia `online` jest
 zapisywane (`zamowienia_zapis`, GUARDRAILS wyjatek #4), a maile wychodza dopiero po
 potwierdzeniu platnosci (`platnosci.potwierdz`). Ceny, rabaty i VAT liczymy z zywego cennika (`cennik.wczytaj()`);
@@ -44,19 +44,14 @@ LIMIT_NA_IP = 5
 LIMIT_LACZNY = 30
 OKNO_LIMITU = 600  # sekund
 
+# Dwa sposoby (decyzja 2026-12-21): online przez Saferpay albo przy odbiorze. Przelew
+# i osobne gotowka/BLIK/karta przy odbiorze usuniete — klient wybiera forme na miejscu.
 PLATNOSCI = {
-    "przelew": "przelew przed odbiorem",
-    "gotowka": "gotówka przy odbiorze",
-    "blik": "BLIK przy odbiorze",
-    "karta": "karta płatnicza przy odbiorze",
+    "odbior": "przy odbiorze (gotówka, BLIK lub karta)",
     "online": "zapłacone online (Saferpay)",
 }
-# Zdanie w mailu do klienta dla platnosci na miejscu (wszystko poza przelewem).
-PLATNOSCI_PRZY_ODBIORZE = {
-    "gotowka": "Płatność gotówką przy odbiorze.",
-    "blik": "Płatność BLIK-iem przy odbiorze.",
-    "karta": "Płatność kartą płatniczą przy odbiorze.",
-}
+# Zdanie w mailu do klienta dla platnosci przy odbiorze.
+PLATNOSC_PRZY_ODBIORZE = "Płatność przy odbiorze — gotówką, BLIK-iem lub kartą płatniczą."
 ZGODY = ("pelnoletnosc", "regulamin", "dane")
 
 ETYKIETY = {
@@ -94,10 +89,6 @@ class PrzekroczonyLimit(RuntimeError):
     """Za duzo zamowien w oknie czasu (429)."""
 
 
-class PrzelewNiedostepny(RuntimeError):
-    """Wybrano przelew, a nie ustawiono ZAMOWIENIA_NUMER_KONTA (503)."""
-
-
 class PlatnoscOnlineNiedostepna(RuntimeError):
     """Wybrano `online`, a Saferpay nie jest skonfigurowany albo odrzucil Initialize (503)."""
 
@@ -115,11 +106,6 @@ CIASTECZKO_TESTU = "winnica-koszyk-test"
 
 def dostep_dozwolony(ciasteczko: str | None) -> bool:
     return not ZAMOWIENIA_TYLKO_TEST or ciasteczko == "test"
-
-
-def numer_konta() -> str:
-    """Numer z panelu; zapasowo ZAMOWIENIA_NUMER_KONTA (SPEC-012)."""
-    return sprzedawca.numer_konta()
 
 
 def odbiorca_zamowien() -> str:
@@ -164,7 +150,7 @@ def adresy_platnosci(nr: str, klucz: str) -> tuple[str, str]:
 
 
 def opcje() -> dict:
-    return {"przelew": bool(numer_konta()), "online": online_dostepne()}
+    return {"online": online_dostepne()}
 
 
 # --- walidacja ---------------------------------------------------------------
@@ -471,18 +457,11 @@ def tresc_klient(zam: dict, z: dict, nr: str, adres_strony: str,
     wysylania wlasnych tresci na cudze adresy (SPEC-011, sekcja 5.4)."""
     imie = zam["klient"]["imie"][:60]
     d = sprzedawca.wczytaj()
-    if zam["platnosc"] == "przelew":
-        platnosc = (
-            "Prosimy o przelew przed odbiorem:\n"
-            f"odbiorca: {d['nazwa']}, nr konta: {numer_konta()}\n"
-            f"kwota: {kwota(z['suma'])} zł, tytuł: Zamówienie {nr}\n"
-            "Towar wydamy po zaksięgowaniu wpłaty."
-        )
-    elif oplata is not None:
+    if oplata is not None:
         platnosc = (f"Płatność online została przyjęta ({oplata.get('metoda') or 'Saferpay'}, "
                     f"{kwota(z['suma'])} zł).")
     else:
-        platnosc = PLATNOSCI_PRZY_ODBIORZE[zam["platnosc"]]
+        platnosc = PLATNOSC_PRZY_ODBIORZE
     temat = f"{d['nazwa']} — zamówienie {nr}"
     tresc = (
         f"Dzień dobry {imie},\n\n"
@@ -593,7 +572,7 @@ def zloz(dane, ip: str, adres_strony: str, limit: Limit = LIMIT) -> dict:
     `przekierowanie` na strone platnosci Saferpay.
 
     Rzuca: kontakt.NiepoprawneWyzwanie, kontakt.SpamRequest, NiepoprawneZamowienie,
-    PrzekroczonyLimit, PrzelewNiedostepny, PlatnoscOnlineNiedostepna,
+    PrzekroczonyLimit, PlatnoscOnlineNiedostepna,
     kontakt.BrakKonfiguracji, kontakt.BladWysylki (tylko dla maila do winnicy).
     Blad maila do klienta → klucz `ostrzezenie` w wyniku.
     """
@@ -601,8 +580,6 @@ def zloz(dane, ip: str, adres_strony: str, limit: Limit = LIMIT) -> dict:
         raise NiepoprawneZamowienie("Nieczytelne zamówienie.")
     kontakt.sprawdz_wyzwanie(dane.get("challenge_token"), dane.get("selected_icon"))
     zam = waliduj(dane)
-    if zam["platnosc"] == "przelew" and not numer_konta():
-        raise PrzelewNiedostepny("Brak ZAMOWIENIA_NUMER_KONTA")
     if zam["platnosc"] == "online" and not online_dostepne():
         raise PlatnoscOnlineNiedostepna("Brak konfiguracji Saferpay lub katalogu zamowien")
     limit.sprawdz(ip)

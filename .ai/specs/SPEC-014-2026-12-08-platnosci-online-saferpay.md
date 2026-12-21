@@ -487,6 +487,9 @@ Zadania atomowe (jeden plik albo jedna zmiana logiczna). „← #N” = zależy 
 
 ## Changelog
 
+### 2026-12-21
+- Sposoby płatności zawężone do dwóch: `odbior` (przy odbiorze — gotówka, BLIK lub karta) i `online` (Saferpay). Usunięte `przelew`, `gotowka`, `blik`, `karta`, wyjątek `PrzelewNiedostepny` i `zamowienia.numer_konta()`; `/api/zamowienie/opcje` zwraca tylko `{"online": …}`. Numer konta w panelu (SPEC-012) nie jest już używany w zamówieniach. Regulamin i polityka prywatności poprawione.
+
 ### 2026-12-08 (9) — handoff: stan i wnioski na następną sesję
 - Stan w repo: `master` = `origin/master` = `6267ce7`. Kod płatności, testy, dokumentacja i szkic D9 są zacommitowane.
 - Zweryfikowane na koncie testowym: BLIK, karta z 3-D Secure, anulowanie, plik zamówienia `oplacone`.

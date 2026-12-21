@@ -429,7 +429,7 @@ def zamowienie():
         return _json({"ok": False, "komunikat": (
             "Płatności online chwilowo nie działają. Wybierz płatność przy odbiorze "
             "albo spróbuj za chwilę.")}, 503)
-    except (kontakt.BrakKonfiguracji, kontakt.BladWysylki, zamowienia.PrzelewNiedostepny):
+    except (kontakt.BrakKonfiguracji, kontakt.BladWysylki):
         return _json({"ok": False, "komunikat": _niedostepne_zamowienia()}, 503)
 
 

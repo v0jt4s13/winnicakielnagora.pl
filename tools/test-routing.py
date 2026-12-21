@@ -389,7 +389,7 @@ def sprawdz_zamowienie() -> int:
     zadanie.get_json = lambda silent=False: {"pozycje": []}
 
     odp = wsgi.zamowienie_opcje()
-    sprawdz("opcje: JSON z kluczem przelew", "przelew" in json.loads(odp.tresc))
+    sprawdz("opcje: JSON tylko z kluczem online", set(json.loads(odp.tresc)) == {"online"})
 
     oryginalne = wsgi.zamowienia.zloz
     oryginalny_sprzedawca = wsgi.sprzedawca.wczytaj
@@ -427,7 +427,6 @@ def sprawdz_zamowienie() -> int:
             (wsgi.kontakt.SpamRequest("x"), 400, "spam"),
             (wsgi.zamowienia.NiepoprawneZamowienie("x", "klient.email"), 400, "walidacja"),
             (wsgi.zamowienia.PrzekroczonyLimit("x"), 429, "limit"),
-            (wsgi.zamowienia.PrzelewNiedostepny("x"), 503, "przelew bez konta"),
             (wsgi.kontakt.BrakKonfiguracji("x"), 503, "brak SMTP"),
             (wsgi.kontakt.BladWysylki("x"), 503, "blad wysylki"),
         ):

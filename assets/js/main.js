@@ -887,10 +887,7 @@ function htmlPaneluKoszyka() {
       <fieldset class="zamowienie-pole">
         <legend>Płatność*</legend>
         <label class="zamowienie-wybor" id="zamowienie-platnosc-online" hidden><input type="radio" name="platnosc" value="online"><span>zapłać teraz online — BLIK, karta, Apple Pay, Google Pay</span></label>
-        <label class="zamowienie-wybor" id="zamowienie-platnosc-przelew"><input type="radio" name="platnosc" value="przelew"><span>przelew przed odbiorem</span></label>
-        <label class="zamowienie-wybor"><input type="radio" name="platnosc" value="gotowka"><span>gotówka przy odbiorze</span></label>
-        <label class="zamowienie-wybor"><input type="radio" name="platnosc" value="blik"><span>BLIK przy odbiorze</span></label>
-        <label class="zamowienie-wybor"><input type="radio" name="platnosc" value="karta"><span>karta płatnicza przy odbiorze</span></label>
+        <label class="zamowienie-wybor"><input type="radio" name="platnosc" value="odbior"><span>przy odbiorze — gotówka, BLIK lub karta</span></label>
       </fieldset>
       <label class="zamowienie-wybor"><input type="checkbox" name="faktura_chce" id="zamowienie-faktura-chce"><span>Chcę fakturę</span></label>
       <div id="zamowienie-faktura" class="zamowienie-faktura" hidden>
@@ -1138,16 +1135,14 @@ function initZamowienie() {
     } catch (_) {
       opcje = {};
     }
-    const dostepne = { przelew: opcje.przelew === true, online: opcje.online === true };
-    // Bez numeru konta znika przelew (SPEC-011, P3), bez konfiguracji Saferpay — płatność
-    // online (SPEC-014); zawsze zostaje płatność przy odbiorze.
-    const przelew = qs("#zamowienie-platnosc-przelew");
+    const dostepne = { online: opcje.online === true };
+    // Dwa sposoby (2026-12-21): online (SPEC-014, znika bez konfiguracji Saferpay)
+    // albo przy odbiorze — ten zostaje zawsze.
     const online = qs("#zamowienie-platnosc-online");
-    if (przelew) przelew.hidden = !dostepne.przelew;
     if (online) online.hidden = !dostepne.online;
     const radio = form.elements.platnosc;
     if (radio && (!radio.value || dostepne[radio.value] === false)) {
-      radio.value = dostepne.online ? "online" : dostepne.przelew ? "przelew" : "gotowka";
+      radio.value = dostepne.online ? "online" : "odbior";
     }
     ustawEtykiete();
   }
@@ -1229,10 +1224,7 @@ function initZamowienie() {
       if (odp.ok && wynik.ok) {
         qs("#zamowienie-numer").textContent = wynik.numer;
         qs("#zamowienie-sukces-platnosc").textContent = {
-          przelew: "Dane do przelewu wysłaliśmy na Twój adres e-mail.",
-          gotowka: "Zapłacisz gotówką przy odbiorze.",
-          blik: "Zapłacisz BLIK-iem przy odbiorze.",
-          karta: "Zapłacisz kartą płatniczą przy odbiorze.",
+          odbior: "Zapłacisz przy odbiorze — gotówką, BLIK-iem lub kartą.",
         }[wynik.platnosc] || "";
         const ostrzezenie = qs("#zamowienie-sukces-ostrzezenie");
         ostrzezenie.textContent = wynik.ostrzezenie || "";

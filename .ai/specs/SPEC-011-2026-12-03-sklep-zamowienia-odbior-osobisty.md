@@ -684,6 +684,9 @@ T10 → T11 → T12 → T13 → T14 → T15 (front) → T16 → T17 → T18 → 
 
 ## Changelog
 
+### 2026-12-21
+- Sposoby płatności zawężone do dwóch: `odbior` (przy odbiorze — gotówka, BLIK lub karta) i `online` (Saferpay). Usunięte `przelew`, `gotowka`, `blik`, `karta`, wyjątek `PrzelewNiedostepny` i `zamowienia.numer_konta()`; `/api/zamowienie/opcje` zwraca tylko `{"online": …}`. Numer konta w panelu (SPEC-012) nie jest już używany w zamówieniach. Regulamin i polityka prywatności poprawione.
+
 ### 2026-12-03
 - Płatność przy odbiorze także BLIK-iem i kartą płatniczą (`platnosc`: `blik`, `karta`) — decyzja Właściciela.
 - P2 zastąpione przez SPEC-013: panel koszyka jako szablon w `main.js`, na wszystkich stronach.
