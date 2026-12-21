@@ -24,10 +24,12 @@ i `node tools/test-produkty.js`:
 - Regulamin i polityka prywatności opublikowane jako SZKIC (noindex, ramka), linki w stopkach.
 
 Otwarte przed startem sprzedaży (zob. plan-startu.html):
-- przegląd prawnika regulaminu i polityki: szkice są u prawnika, termin **5.12.2026** (pola
-  „[DO UZUPELNIENIA]”, potem usunąć SZKIC i noindex); forma prawna nadal nieznana;
+- przegląd prawnika regulaminu i polityki: szkice są u prawnika, termin **5.12.2026** minął,
+  eksport z 21.12 bez odpowiedzi — stan nieznany (pola „[DO UZUPELNIENIA]”, potem usunąć SZKIC
+  i noindex); forma prawna nadal nieznana;
 - Właściciel ustawia w panelu stawkę VAT i dane soku (runda 3, pkt 3 z formularza);
-- Właściciel wpisuje numer konta w panelu (do tego czasu tylko gotówka);
+- ~~numer konta w panelu~~ — eksport 21.12: na start wystarczy płatność przy odbiorze,
+  przelewu nie będzie;
 - zamówienie testowe robi Właściciel sam (czy oba maile dochodzą);
 - termin startu nieustalony; start = zaznaczenie „Sprzedaż online” przy soku w panelu.
 
@@ -68,8 +70,9 @@ Odpowiedzi wrócą jako `odpowiedzi-sklep-runda3.md`.
 
 - [x] **Płatność w etapie 1** — **gotówka przy odbiorze albo przelew przed odbiorem**, do wyboru
   klienta (Właściciel, 2026-12-03). Bez karty i bez płatności na stronie.
-- [ ] **Numer konta do przelewu** — Właściciel wpisuje go sam w panelu, sekcja „Dane sprzedawcy”
-  (SPEC-012, 2026-12-03). Puste = w formularzu zamówienia tylko gotówka.
+- [x] **Numer konta do przelewu** — na start bez numeru konta, płatność przy odbiorze (eksport
+  rundy 3 z 2026-12-21; wcześniej „wpiszę w panelu”). Pole w panelu, sekcja „Dane sprzedawcy”
+  (SPEC-012), zostaje puste = w formularzu zamówienia brak przelewu.
 - [x] **Forma prawna sprzedawcy** — **uzupełni prawnik** przy przeglądzie regulaminu (2026-12-03);
   szkic zostawia w tym miejscu wyraźne pole do wypełnienia.
 - [ ] **Etap 3**: przewoźnik z usługą przewozu alkoholu i weryfikacją wieku, koszt i próg darmowej
