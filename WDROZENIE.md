@@ -111,11 +111,14 @@ Uwagi:
   `CONTACT_SMTP_SSL`, `CONTACT_FROM` i `CONTACT_TO`. Sekret i hasło nie mogą trafić do repozytorium.
   Wartości SMTP nie mogą zawierać spacji, bo `EXTRA_SYSTEMD_ENV` jest dzielone po spacjach.
 - Połączenie SMTP zawsze używa TLS: `CONTACT_SMTP_SSL=1` dla SMTPS, w przeciwnym razie STARTTLS.
-  Login jest opcjonalny: puste `CONTACT_SMTP_USER` i `CONTACT_SMTP_PASSWORD` (i brak danych SMTP
-  zapisanych w panelu) = wysyłka bez uwierzytelnienia, np. przez `smtp-relay.gmail.com` z IP
+  Login jest opcjonalny: puste `CONTACT_SMTP_USER` i `CONTACT_SMTP_PASSWORD` = wysyłka bez
+  uwierzytelnienia, np. przez `smtp-relay.gmail.com` z IP
   serwera dopuszczonym w Google Workspace. `CONTACT_FROM` jest nagłówkiem From i nadawcą koperty
   (Return-Path). `CONTACT_SMTP_HELO` — nazwa w EHLO (np. `ops02.londynek.net`); bez niej Python
-  bierze nazwę hosta, a relay Google może odrzucić `localhost`.
+  bierze nazwę hosta, a relay Google może odrzucić `localhost`. Konfiguracja SMTP pochodzi
+  **wyłącznie** ze zmiennych środowiskowych — sekcję „Konfiguracja poczty” w panelu usunięto
+  (2026-12-21), a plik `data/smtp-dane.json` nie jest już czytany. Przyczynę nieudanej wysyłki
+  aplikacja zapisuje w `/var/log/app_winnicakielnagora.pl/stderr.log` (linie `smtp:`), nie w journalctl.
   Formularz nie zapisuje wiadomości lokalnie; treść trafia wyłącznie do skonfigurowanego odbiorcy.
 - **Płatności online Saferpay (SPEC-014)** — opcja „zapłać teraz online” pojawia się w formularzu
   zamówienia dopiero, gdy ustawione są **wszystkie**:

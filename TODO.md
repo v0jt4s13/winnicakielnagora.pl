@@ -25,6 +25,13 @@ Global CLAUDE.md + pamięć realnie załatwiają „pamiętaj za każdym razem" 
 
 ### 41. Produkcja bez konfiguracji SMTP — nie wychodzi żaden mail (2026-12-08)
 
+**Stan 2026-12-21:** SMTP ustawione — `smtp-relay.gmail.com:587`, STARTTLS, bez logowania,
+From `wino@winnicakielnagora.pl`, EHLO `ops02.londynek.net`, odbiorca `kielnarowa303@gmail.com`.
+Przyczyną `SMTPServerDisconnected` był stary login z panelu (`data/smtp-dane.json`), który
+wygrywał z `.env` — plik odsunięty na serwerze, sekcja SMTP z panelu usunięta. Formularz
+kontaktowy zwraca sukces; **czeka na potwierdzenie, że mail doszedł.** Zostają punkty niżej
+od „dosłać maile…”.
+
 Wykryte przy testach płatności online (SPEC-014, T16). `systemctl show winnicakielnagora -p Environment`
 pokazuje z rodziny `CONTACT_*` **tylko** `CONTACT_CAPTCHA_SECRET`. Brakuje wymaganych
 `CONTACT_SMTP_HOST`, `CONTACT_TO`, `CONTACT_FROM` (oraz `CONTACT_SMTP_PORT`, `CONTACT_SMTP_SSL`,
@@ -34,7 +41,7 @@ przy odbiorze dają 503, a zamówienia opłacone online zostają z `maile_wyslan
 (zdarzenie `blad_maila` w pliku zamówienia).
 
 Do zrobienia (po rozmowie z klientem — skąd dane SMTP):
-- dopisać zmienne **do środka** jednej linii `EXTRA_SYSTEMD_ENV='… …'`, potem `update`;
+- [x] dopisać zmienne **do środka** jednej linii `EXTRA_SYSTEMD_ENV='… …'`, potem `update` (2026-12-21);
 - dosłać maile opłaconych zamówień testowych: otworzyć
   `https://winnicakielnagora.pl/platnosc.html?nr=<numer>&k=<"klucz" z pliku>` — dotyczy
   `WKG-261208-3EB7` (karta) i zamówienia BLIK z tego samego dnia; sprawdzić w pliku
