@@ -9,6 +9,7 @@ import re
 import secrets
 import smtplib
 import ssl
+import sys
 import tempfile
 import time
 from email.message import EmailMessage
@@ -276,7 +277,26 @@ def wyslij_wiadomosc(do: str, temat: str, tresc: str, reply_to: str | None = Non
                     smtp.login(config["user"], config["password"])
                 smtp.send_message(wiadomosc)
     except (OSError, smtplib.SMTPException) as blad:
+        # Przyczyna do journalctl — bez tresci i bez adresow (adresat bywa klientem).
+        print(f"smtp: wysylka nieudana ({config['host']}:{config['port']}): "
+              f"{_opis_bledu_smtp(blad)}", file=sys.stderr)
         raise BladWysylki("Nie udalo sie wyslac wiadomosci") from blad
+
+
+def _opis_bledu_smtp(blad: Exception) -> str:
+    """Typ bledu i odpowiedz serwera SMTP, bez adresow e-mail."""
+    nazwa = type(blad).__name__
+    if isinstance(blad, smtplib.SMTPRecipientsRefused):
+        odpowiedzi = "; ".join(
+            f"{kod} {tekst.decode('utf-8', 'replace') if isinstance(tekst, bytes) else tekst}"
+            for kod, tekst in blad.recipients.values())
+        return f"{nazwa}: {odpowiedzi}"
+    if isinstance(blad, smtplib.SMTPResponseException):
+        tekst = blad.smtp_error
+        if isinstance(tekst, bytes):
+            tekst = tekst.decode("utf-8", "replace")
+        return f"{nazwa}: {blad.smtp_code} {tekst}"
+    return f"{nazwa}: {blad}"
 
 
 def odbiorca() -> str:
